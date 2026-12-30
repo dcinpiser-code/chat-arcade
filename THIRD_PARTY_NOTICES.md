@@ -1,6 +1,6 @@
 # 第三方开源组件与素材声明（THIRD_PARTY_NOTICES）
 
-本仓库源代码采用 [MIT License](./LICENSE)。以下第三方组件与参考项目保留其原有版权与许可声明：
+本仓库原创源代码、文档与自研素材采用 [MIT + NO CLAUDE License (`MITNC-1.0`)](./LICENSE)。以下第三方组件与参考项目保留其原有版权与许可声明（MIT、Apache-2.0、ISC 等）：
 
 ## 1. 直接内置的开源依赖
 

@@ -6,7 +6,7 @@
 - **开箱即用**：内置 **13 款纯弹幕互动小游戏**（水彩手绘美术 + 物理建模原声音效），观众发一条弹幕即可参与。
 - **OBS & VTS 深度联动**：支持 OBS 自定义浏览器停靠栏（`/dock`）、OBS WebSocket v5 一键导入透明源、VTube Studio Live2D 热键联动。
 - **v11.0.0 一屏导播与 3D 表现力**：内置三栏零切换开播导播舱（`/`）、`@pixiv/three-vrm` 3D 桌宠舞台（`/overlay/mascot`，含程序化星光小灵精兜底）、全息登舰通行证、`canvas-confetti` + `lottie-web` + WebGL 特效（`/overlay/alerts`）、棉花糖 5000 字提词器与 6 枚实时盖章、黑胶歌回 HUD、热度 Fever 与 `DESIGN.md` 设计规范。
-- **双版本主题包架构**：开源核心（MIT）不含任何第三方角色素材；主播或粉丝团可通过 `themes/<pack_id>/` 热插拔专属主题包（`.zip`）。
+- **双版本主题包架构**：核心仓库（`MITNC-1.0`）不含任何第三方角色素材；主播或粉丝团可通过 `themes/<pack_id>/` 热插拔专属主题包（`.zip`）。
 
 ---
 
@@ -51,6 +51,6 @@
 
 ---
 
-## 开源许可
+## 开源与源代码可用许可
 
-本仓库源代码采用 [MIT License](./LICENSE) 开源，第三方依赖声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+本项目原创源代码、文档与自研素材采用 [MIT + NO CLAUDE License (`MITNC-1.0`)](./LICENSE)（源代码可用许可）：对所有独立开发者与主播免费开放使用、修改、分发与商用权利，同时明确拒绝 Anthropic, PBC 及其旗下 Claude 模型/爬虫（如 ClaudeBot）访问、抓取、训练或评估本仓库内容。第三方依赖仍遵循各自原始开源协议，详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

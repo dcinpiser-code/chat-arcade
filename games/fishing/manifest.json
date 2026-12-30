@@ -1,7 +1,7 @@
 {
   "id": "fishing",
   "name": "摸鱼钓鱼塘",
-  "version": "4.0.0",
+  "version": "14.0.0",
   "author": "Chat Arcade",
   "description": "月光池塘动态演出！发「钓鱼 / 抛竿」自动起竿记重量，每 10 杆或礼物触发全员齐刷「拉」大锦鲤拔河！",
   "entry": "index.html",

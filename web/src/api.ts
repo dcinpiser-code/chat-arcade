@@ -74,7 +74,7 @@ export interface GamePlugin {
 }
 
 export const state = reactive<Record<string, any>>({
-  version: '13.0.0',
+  version: '14.0.0',
   panic_active: false,
   theme_pack: {
     id: 'default',

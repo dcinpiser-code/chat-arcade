@@ -1,0 +1,101 @@
+/* Shared Original Visual Style Tokens & 20-Principle Game-Juice CSS for Chat Arcade */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: transparent; color: #f4f7ff;
+  font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+body.panic { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.2s; }
+
+/* Original Curated Game Aesthetic Palettes */
+.style-crimson-ink {
+  --ca-bg: radial-gradient(circle at 50% 38%, rgba(34, 18, 28, 0.94), rgba(14, 8, 12, 0.97));
+  --ca-border: rgba(232, 169, 64, 0.48);
+  --ca-accent: #E8A940;
+  --ca-crimson: #D9342B;
+  --ca-jade: #31B889;
+}
+.style-warm-lantern {
+  --ca-bg: radial-gradient(circle at 50% 25%, rgba(46, 34, 24, 0.94), rgba(20, 15, 11, 0.97));
+  --ca-border: rgba(232, 174, 76, 0.45);
+  --ca-accent: #E8AE4C;
+  --ca-slate: #4A778E;
+}
+.style-mist-watercolor {
+  --ca-bg: linear-gradient(160deg, rgba(242, 236, 225, 0.94), rgba(218, 229, 239, 0.94));
+  --ca-border: rgba(106, 168, 216, 0.55);
+  --ca-accent: #6AA8D8;
+  --ca-blush: #D98C96;
+  --ca-ink: #424A56;
+}
+.style-pastel-prism {
+  --ca-bg: radial-gradient(circle at 50% 15%, rgba(18, 42, 56, 0.94), rgba(10, 20, 32, 0.97));
+  --ca-border: rgba(72, 168, 176, 0.48);
+  --ca-accent: #48A8B0;
+  --ca-coral: #DF6574;
+  --ca-lilac: #7E78C7;
+}
+
+.ca-combo-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(253, 230, 138, 0.5);
+  color: #fde68a; font-size: 12px; font-weight: 800;
+}
+.ca-combo-track {
+  width: 52px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden;
+}
+.ca-combo-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #fde68a, #f472b6); transition: width 0.08s linear; }
+
+.ca-spike-banner {
+  position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 20;
+  padding: 6px 18px; border-radius: 999px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.92), rgba(244, 63, 94, 0.92));
+  border: 1.5px solid #fef3c7; color: #fff; font-size: 13px; font-weight: 900;
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.55); white-space: nowrap; pointer-events: none;
+}
+
+.ca-ghost-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16); border: 1px dashed rgba(203, 213, 225, 0.45);
+  color: #cbd5e1; font-size: 11.5px; font-weight: 700;
+}
+
+.ca-soclose-overlay {
+  position: absolute; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 10, 16, 0.78); backdrop-filter: blur(8px);
+}
+.ca-soclose-card {
+  width: min(440px, 90%); padding: 20px 24px; border-radius: 18px;
+  background: rgba(15, 23, 42, 0.95); border: 1.5px solid rgba(253, 230, 138, 0.5);
+  text-align: center; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+}
+.ca-soclose-track {
+  position: relative; height: 14px; border-radius: 999px; background: rgba(255,255,255,0.1);
+  margin: 14px 0 8px; overflow: visible;
+}
+.ca-soclose-fill {
+  height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #f59e0b);
+}
+.ca-soclose-best {
+  position: absolute; top: -5px; bottom: -5px; width: 3px; background: #fde68a; border-radius: 2px;
+}
+
+.ca-draft-modal {
+  position: absolute; inset: 0; z-index: 28;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  background: rgba(8, 12, 24, 0.82); backdrop-filter: blur(10px); padding: 16px;
+}
+.ca-draft-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: min(680px, 94%);
+}
+.ca-draft-card {
+  padding: 14px 12px; border-radius: 14px;
+  background: rgba(20, 28, 48, 0.95); border: 1.5px solid rgba(155, 228, 255, 0.35);
+  color: #f8fafc; text-align: center; cursor: pointer;
+  transition: transform 0.14s, border-color 0.14s;
+}
+.ca-draft-card:hover { transform: translateY(-2px); border-color: #fde68a; }

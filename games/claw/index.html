@@ -3,354 +3,212 @@
 <head>
 <meta charset="UTF-8" />
 <title>弹幕娃娃机 · Chat Arcade</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: transparent; color: #f4f7ff; font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; overflow: hidden; }
-  .wrap { width: 100vw; height: 100vh; padding: 12px; display: flex; flex-direction: column; gap: 8px; transition: opacity 0.25s; }
-  .hud { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-radius: 16px; background: rgba(10, 14, 26, 0.88); border: 1px solid rgba(155, 228, 255, 0.28); backdrop-filter: blur(12px); }
-  .hud.light { background: rgba(250, 252, 255, 0.92); color: #0f172a; }
+  .wrap { width: 100vw; height: 100vh; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .hud { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-radius: 16px; background: rgba(10, 14, 26, 0.9); border: 1px solid rgba(155, 228, 255, 0.32); }
   .fever-wrap { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
-  .fever-bar { width: 120px; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  .fever-bar { width: 110px; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
   .fever-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #5cc8ff, #f3d08b); transition: width 0.25s; }
-  .stage { position: relative; flex: 1; border-radius: 20px; overflow: hidden; border: 2px solid rgba(155, 228, 255, 0.32); background: radial-gradient(circle at 50% 18%, rgba(22, 36, 68, 0.94), rgba(7, 11, 22, 0.97)); box-shadow: inset 0 0 40px rgba(92, 200, 255, 0.12); }
+  .stage { position: relative; flex: 1; border-radius: 20px; overflow: hidden; border: 2px solid rgba(155, 228, 255, 0.35); background: radial-gradient(circle at 50% 18%, rgba(22, 36, 68, 0.95), rgba(7, 11, 22, 0.98)); }
   canvas { width: 100%; height: 100%; display: block; }
-  .toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 8px 18px; border-radius: 999px; background: rgba(10, 14, 26, 0.92); border: 1px solid rgba(243, 208, 139, 0.6); font-size: 13.5px; font-weight: 800; color: #fde68a; opacity: 0; transition: opacity 0.25s; pointer-events: none; white-space: nowrap; }
+  .toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 8px 18px; border-radius: 999px; background: rgba(10, 14, 26, 0.94); border: 1px solid rgba(243, 208, 139, 0.65); font-size: 13.5px; font-weight: 800; color: #fde68a; opacity: 0; transition: opacity 0.25s; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; }
-  body.panic .wrap { opacity: 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="hud" id="hud">
-    <div style="font-size:16px;font-weight:900;">🧸 弹幕娃娃机 <span id="feverBadge" style="font-size:12px;color:#9be4ff;margin-left:6px;">发 抓1 ~ 抓5 排队落爪</span></div>
+  <div class="hud">
+    <div style="font-size:16px;font-weight:900;">🧸 弹幕娃娃机 <span style="font-size:12px;color:#9be4ff;margin-left:6px;">发 抓1~5 排队 · 亮环时发「锁」3×强握 · 「摇机」震动</span></div>
     <div class="fever-wrap">
-      <span id="queueInfo" style="color:#fde68a;margin-right:8px;"></span>
-      <span>黄金强力爪</span>
+      <span id="pityBadge" style="color:#fde68a;">保底 15</span>
+      <span>黄金磁力</span>
       <div class="fever-bar"><div class="fever-fill" id="feverFill"></div></div>
-      <span id="feverPct">0%</span>
     </div>
   </div>
   <div class="stage">
     <canvas id="c"></canvas>
+    <div class="ca-spike-banner" id="spikeBanner" style="display:none;"></div>
     <div class="toast" id="toast"></div>
   </div>
 </div>
 <script src="/games/_shared/sfx.js"></script>
+<script src="/games/_shared/juice.js"></script>
 <script>
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-let W = 800, H = 440;
-function resize() { W = canvas.width = canvas.clientWidth || 800; H = canvas.height = canvas.clientHeight || 440; }
-window.addEventListener('resize', resize); resize();
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W = 800, H = 440;
+  function resize() { W = canvas.width = canvas.clientWidth || 800; H = canvas.height = canvas.clientHeight || 440; }
+  window.addEventListener('resize', resize); resize();
 
-let quietMode = false, fever = 0, feverUntil = 0, superGripUntil = 0;
-let specialBall = { name: '心愿彩蛋球', emoji: '🌟', color: '#fde68a', border: '#f59e0b' };
-const TYPES = [
-  { name: '软萌兔团', emoji: '🐰', color: '#9be4ff', border: '#5cc8ff' },
-  { name: '蓝莓布丁', emoji: '🫐', color: '#a78bfa', border: '#8b5cf6' },
-  { name: '蜜桃糖果', emoji: '🍑', color: '#f9a8d4', border: '#f472b6' },
-  { name: '金砂皇冠', emoji: '👑', color: '#fde68a', border: '#f59e0b' },
-];
-const defaultDollImgs = [0, 1, 2, 3].map(i => { const im = new Image(); im.src = `/games/_shared/art/chibi_${i}.png`; return im; });
-const stickerImgs = [];
+  const fx = window.CA_JUICE.createJuiceFX();
+  const timing = window.CA_JUICE.createTimingWindow({ periodMs: 2400, perfectRatio: 0.22 });
+  const deck = window.CA_JUICE.createSurpriseDeck({ pityAt: 15, jackpotRate: 0.08 });
 
-const balls = [];
-function spawnPit() {
-  balls.length = 0;
+  let quietMode = false, fever = 0, superGripUntil = 0, lastNudge = 0;
+  const chibiImgs = [0, 1, 2, 3].map(i => { const im = new Image(); im.src = `/games/_shared/art/chibi_${i}.png`; return im; });
+  const balls = [];
   for (let i = 0; i < 24; i++) {
-    const t = i % 5 === 4 ? specialBall : TYPES[i % 4];
+    const isGold = i % 6 === 5;
     balls.push({
-      x: 110 + Math.random() * (W - 180),
-      y: H - 56 - Math.random() * 140,
-      vx: (Math.random() - 0.5) * 35,
-      vy: 0,
-      r: 25,
-      t,
-      stickerIdx: i,
-      grabbed: false,
+      x: 110 + (i % 8) * ((W - 220) / 7),
+      y: H - 56 - Math.floor(i / 8) * 52,
+      vx: (Math.random() - 0.5) * 20, vy: 0, r: 24,
+      imgIdx: i % 4, gold: isGold, grabbed: false,
     });
   }
-}
-spawnPit();
 
-const queue = [];
-let clawX = 0.5, clawY = 54, clawVx = 0, targetSlot = 2, state = 'idle', currentUser = '', heldBalls = [], slipAtY = 0, releaseTimer = 0;
-let clawOpen = 1.0;
+  const queue = [];
+  let clawX = 0.5, clawY = 54, targetSlot = 2, state = 'idle', currentUser = '', held = null, perfectLock = false;
 
-function showToastMsg(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg; el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2800);
-}
-
-function playTone(freq = 520) {
-  if (!window.CA_SFX) return;
-  if (freq >= 800) window.CA_SFX.win(quietMode);
-  else window.CA_SFX.claw(quietMode);
-}
-
-function drawArticulatedClaw(px, py, sway, openRatio, isPower) {
-  const mainCol = isPower ? '#fde047' : '#cbd5e1';
-  const glowCol = isPower ? '#f59e0b' : '#5cc8ff';
-
-  // Top trolley rail
-  ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
-  ctx.fillRect(0, 0, W, 14);
-  ctx.fillStyle = glowCol;
-  ctx.fillRect(px - 22, 2, 44, 10);
-
-  // Dual steel cables
-  ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(px - 6, 12); ctx.lineTo(px + sway - 5, py); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(px + 6, 12); ctx.lineTo(px + sway + 5, py); ctx.stroke();
-
-  const hx = px + sway, hy = py;
-  // Mechanical housing
-  ctx.fillStyle = '#1e293b';
-  ctx.strokeStyle = mainCol;
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(hx - 14, hy - 8, 28, 18, 6); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = glowCol;
-  ctx.beginPath(); ctx.arc(hx, hy + 1, 4, 0, Math.PI * 2); ctx.fill();
-
-  // Left & Right 2-segment articulated prongs
-  const spread = 8 + openRatio * 14;
-  for (const dir of [-1, 1]) {
-    ctx.strokeStyle = mainCol;
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(hx + dir * 8, hy + 8);
-    ctx.lineTo(hx + dir * (spread + 6), hy + 24);
-    ctx.lineTo(hx + dir * (spread - 4), hy + 40);
-    ctx.stroke();
-
-    // Joint rivet
-    ctx.fillStyle = glowCol;
-    ctx.beginPath(); ctx.arc(hx + dir * (spread + 6), hy + 24, 2.5, 0, Math.PI * 2); ctx.fill();
-  }
-}
-
-let lastT = performance.now();
-function loop(now) {
-  const dt = Math.min(0.04, (now - lastT) / 1000); lastT = now;
-  ctx.clearRect(0, 0, W, H);
-
-  const isPower = Date.now() < feverUntil || Date.now() < superGripUntil;
-  document.getElementById('feverBadge').textContent = isPower ? '🔥 100% 黄金强力爪激活中！' : '发 抓1 ~ 抓5 排队落爪';
-  document.getElementById('feverFill').style.width = `${isPower ? 100 : fever}%`;
-  document.getElementById('feverPct').textContent = isPower ? 'MAX' : `${fever}%`;
-  document.getElementById('queueInfo').textContent = queue.length ? `排队：${queue.slice(0, 3).map(q => q.user.slice(0, 4)).join(' · ')}` : '';
-
-  // Aiming lasers 1..5 with high-contrast pill badges
-  for (let s = 0; s < 5; s++) {
-    const lx = W * (0.16 + s * 0.17);
-    ctx.strokeStyle = 'rgba(92, 200, 255, 0.08)';
-    ctx.setLineDash([4, 6]);
-    ctx.beginPath(); ctx.moveTo(lx, 42); ctx.lineTo(lx, H - 16); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(10, 14, 26, 0.86)';
-    ctx.strokeStyle = 'rgba(243, 208, 139, 0.55)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.roundRect(lx - 13, 20, 26, 20, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fde68a';
-    ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(String(s + 1), lx, 34);
+  function showToastMsg(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  // Physics
-  for (const b of balls) {
-    if (b.grabbed) continue;
-    b.vy += 680 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.98;
-    if (b.x < b.r + 92) { b.x = b.r + 92; b.vx = Math.abs(b.vx) * 0.5; }
-    if (b.x > W - b.r - 18) { b.x = W - b.r - 18; b.vx = -Math.abs(b.vx) * 0.5; }
-    if (b.y > H - b.r - 16) { b.y = H - b.r - 16; b.vy = -b.vy * 0.35; if (Math.abs(b.vy) < 12) b.vy = 0; }
+  function startGrab(user, slot) {
+    if (queue.length >= 8) return;
+    queue.push({ user, slot: Math.max(0, Math.min(4, slot)) });
   }
-  for (let i = 0; i < balls.length; i++) {
-    for (let j = i + 1; j < balls.length; j++) {
-      const a = balls[i], b = balls[j];
-      if (a.grabbed || b.grabbed) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, minD = a.r + b.r;
-      if (d < minD) {
-        const nx = dx / d, ny = dy / d, ov = (minD - d) * 0.5;
-        a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
-        const rvx = b.vx - a.vx, rvy = b.vy - a.vy, vn = rvx * nx + rvy * ny;
-        if (vn < 0) {
-          const imp = -0.65 * vn;
-          a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - lastT) / 1000); lastT = now;
+    if (state === 'idle' && queue.length > 0) {
+      const next = queue.shift();
+      currentUser = next.user; targetSlot = next.slot;
+      state = 'move'; perfectLock = false;
+    }
+
+    const tx = 0.14 + targetSlot * 0.18;
+    if (state === 'move') {
+      clawX += (tx - clawX) * Math.min(1, dt * 6);
+      if (Math.abs(tx - clawX) < 0.008) { clawX = tx; state = 'drop'; }
+    } else if (state === 'drop') {
+      clawY += 210 * dt;
+      if (clawY >= H - 95) {
+        const px = clawX * W;
+        held = balls.find(b => !b.grabbed && Math.hypot(b.x - px, b.y - clawY) < 42) || null;
+        if (held) held.grabbed = true;
+        state = 'rise';
+        if (window.CA_SFX) window.CA_SFX.claw('click', quietMode);
+      }
+    } else if (state === 'rise') {
+      clawY -= 190 * dt;
+      if (held) { held.x = clawX * W; held.y = clawY + 26; }
+      if (clawY <= 54) {
+        clawY = 54;
+        if (held) {
+          const pull = deck.pull();
+          const mult = (perfectLock ? 3 : 1) * (held.gold ? 3 : 1) * pull.mult;
+          fx.burst(clawX * W, 80, 22, ['#fde68a', '#5cc8ff', '#f472b6']);
+          fx.floatText(clawX * W, 96, `${currentUser} 抓中！×${mult}`, '#fde68a', 1.25);
+          if (window.CA_SFX) window.CA_SFX.win(quietMode);
+          held.grabbed = false;
+          held.x = 120 + Math.random() * (W - 240);
+          held.y = 80;
+          held = null;
+          fever = Math.min(100, fever + 25);
+          if (fever >= 100) { fever = 0; superGripUntil = Date.now() + 10000; }
+        } else {
+          showToastMsg(`${currentUser} 差一点！赠送安慰糖果 +5 分`);
         }
-      }
-    }
-  }
-
-  // Prize chute (bottom-left)
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-  ctx.strokeStyle = 'rgba(243, 208, 139, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(12, H - 102, 74, 88, 12); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fde68a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('🎁 出奖口', 49, H - 54);
-
-  // Two-tone crystal gachapon capsules
-  for (const b of balls) {
-    ctx.save();
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.clip();
-    const bg = ctx.createRadialGradient(b.x - 8, b.y - 8, 3, b.x, b.y, b.r);
-    bg.addColorStop(0, 'rgba(255,255,255,0.45)');
-    bg.addColorStop(0.55, b.t.color || '#9be4ff');
-    bg.addColorStop(1, '#0f172a');
-    ctx.fillStyle = bg; ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
-    if (stickerImgs.length) {
-      const im = stickerImgs[b.stickerIdx % stickerImgs.length];
-      if (im.complete && im.naturalWidth > 0) ctx.drawImage(im, b.x - 16, b.y - 16, 32, 32);
-    } else {
-      const im = defaultDollImgs[b.stickerIdx % defaultDollImgs.length];
-      if (im && im.complete && im.naturalWidth > 0) ctx.drawImage(im, b.x - 16, b.y - 16, 32, 32);
-      else {
-        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(b.t.emoji || '🌟', b.x, b.y + 1);
-      }
-    }
-    // Glass sheen arc
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 4, Math.PI * 1.1, Math.PI * 1.55); ctx.stroke();
-    ctx.restore();
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-    ctx.lineWidth = 2; ctx.strokeStyle = isPower ? '#fde047' : (b.t.border || '#5cc8ff'); ctx.stroke();
-  }
-
-  // Claw state machine
-  if (state === 'idle' && queue.length) {
-    const job = queue.shift();
-    currentUser = job.user; targetSlot = job.slot; state = 'move'; heldBalls = []; clawOpen = 1.0;
-  }
-  const destX = 0.16 + targetSlot * 0.17;
-  if (state === 'move') {
-    const prev = clawX;
-    clawX += (destX - clawX) * Math.min(1, dt * 6);
-    clawVx = (clawX - prev) / Math.max(dt, 0.001);
-    if (Math.abs(destX - clawX) < 0.006) { clawX = destX; clawVx = 0; state = 'drop'; }
-  } else if (state === 'drop') {
-    clawY += dt * 260;
-    const px = W * clawX;
-    const hit = balls.find(b => !b.grabbed && Math.hypot(b.x - px, b.y - (clawY + 26)) < b.r + 12);
-    if (hit || clawY >= H - 56) {
-      if (hit) {
-        hit.grabbed = true; heldBalls.push(hit);
-        const second = balls.find(b => !b.grabbed && Math.hypot(b.x - hit.x, b.y - hit.y) < b.r * 2.25);
-        if (second && Math.random() < 0.25) { second.grabbed = true; heldBalls.push(second); }
-        slipAtY = (!isPower && Math.random() < 0.18) ? (115 + Math.random() * 85) : 0;
-        clawOpen = 0.25;
-      }
-      state = 'rise';
-    }
-  } else if (state === 'rise') {
-    clawY -= dt * 210;
-    const px = W * clawX;
-    heldBalls.forEach((b, idx) => { b.x = px + (idx ? 14 : 0); b.y = clawY + 28; });
-    if (slipAtY > 0 && clawY <= slipAtY) {
-      heldBalls.forEach(b => { b.grabbed = false; b.vy = 40; b.vx = (Math.random() - 0.5) * 80; });
-      heldBalls = []; slipAtY = 0; clawOpen = 1.0;
-      fever = Math.min(100, fever + 20);
-      showToastMsg(`😱 哎呀！${currentUser} 的娃娃中途滑落了！（安慰能量 +20%）`);
-      playTone(280);
-    }
-    if (clawY <= 54) {
-      clawY = 54;
-      if (heldBalls.length) {
-        state = 'carry';
-      } else {
         state = 'idle';
-        clawOpen = 1.0;
       }
     }
-  } else if (state === 'carry') {
-    const chuteX = 49 / W;
-    const prev = clawX;
-    clawX += (chuteX - clawX) * Math.min(1, dt * 5.5);
-    clawVx = (clawX - prev) / Math.max(dt, 0.001);
-    const px = W * clawX;
-    heldBalls.forEach((b, idx) => { b.x = px + (idx ? 14 : 0); b.y = clawY + 28; });
-    if (Math.abs(chuteX - clawX) < 0.01) {
-      clawX = chuteX; clawVx = 0; clawOpen = 1.0;
-      state = 'release'; releaseTimer = 0.45;
-      const names = heldBalls.map(b => `${b.t.emoji} ${b.t.name}`).join(' + ');
-      const dbl = heldBalls.length > 1 ? ' ✨双黄蛋暴击！' : '';
-      showToastMsg(`🎉 ${currentUser} 抓到了 ${names}！${dbl}`);
-      playTone(880);
-      fever = Math.min(100, fever + 18);
-      if (fever >= 100 && !isPower) { fever = 0; feverUntil = Date.now() + 30000; }
+
+    document.getElementById('feverFill').style.width = `${fever}%`;
+    document.getElementById('pityBadge').textContent = `保底 ${deck.pityLeft()}`;
+    const sb = document.getElementById('spikeBanner');
+    if (Date.now() < superGripUntil) {
+      sb.style.display = 'block';
+      sb.textContent = `⚡ 黄金磁力时刻！绝不滑脱（${((superGripUntil - Date.now()) / 1000).toFixed(1)}s）`;
+    } else sb.style.display = 'none';
+
+    ctx.clearRect(0, 0, W, H);
+    // Draw 5 rail markers (#5 is Golden Risk Rail)
+    for (let i = 0; i < 5; i++) {
+      const rx = (0.14 + i * 0.18) * W;
+      ctx.fillStyle = i === 4 ? 'rgba(245, 158, 11, 0.24)' : 'rgba(92, 200, 255, 0.12)';
+      ctx.beginPath(); ctx.roundRect(rx - 22, 16, 44, 20, 8); ctx.fill();
+      ctx.fillStyle = i === 4 ? '#fde68a' : '#9be4ff';
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(i === 4 ? '5 ★3×' : String(i + 1), rx, 30);
     }
-  } else if (state === 'release') {
-    releaseTimer -= dt;
-    heldBalls.forEach(b => { b.y = Math.min(H - 62, b.y + dt * 360); });
-    if (releaseTimer <= 0) {
-      heldBalls.forEach(b => {
-        b.grabbed = false; b.y = 65; b.x = 120 + Math.random() * (W - 180); b.vy = 0;
-        b.t = Math.random() < 0.2 ? specialBall : TYPES[Math.floor(Math.random() * TYPES.length)];
-      });
-      heldBalls = [];
-      state = 'idle';
+
+    // Physics & Capsules
+    for (const b of balls) {
+      if (!b.grabbed) {
+        b.vy += 500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.96;
+        if (b.y > H - b.r - 14) { b.y = H - b.r - 14; b.vy = -b.vy * 0.25; }
+        if (b.x < b.r + 16) { b.x = b.r + 16; b.vx = Math.abs(b.vx); }
+        if (b.x > W - b.r - 16) { b.x = W - b.r - 16; b.vx = -Math.abs(b.vx); }
+      }
+      ctx.save();
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = b.gold ? 'rgba(245, 158, 11, 0.25)' : 'rgba(92, 200, 255, 0.18)';
+      ctx.fill();
+      ctx.strokeStyle = b.gold ? '#fde68a' : '#9be4ff';
+      ctx.lineWidth = b.gold ? 2.5 : 1.5;
+      ctx.stroke();
+      const im = chibiImgs[b.imgIdx];
+      if (im.complete && im.naturalWidth > 0) ctx.drawImage(im, b.x - 18, b.y - 18, 36, 36);
+      ctx.restore();
     }
+
+    // Claw & Perfect Timing Ring
+    const cx = clawX * W;
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(cx, 12); ctx.lineTo(cx, clawY); ctx.stroke();
+    ctx.fillStyle = Date.now() < superGripUntil ? '#fde047' : '#38bdf8';
+    ctx.beginPath(); ctx.roundRect(cx - 14, clawY - 8, 28, 16, 6); ctx.fill();
+
+    if (state === 'drop') {
+      const p = timing.phase();
+      const r = 18 + Math.abs(p - 0.5) * 56;
+      ctx.strokeStyle = timing.judge() === 'perfect' ? '#fde047' : 'rgba(155, 228, 255, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, clawY + 24, r, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    fx.draw(ctx, dt);
+    requestAnimationFrame(loop);
   }
-
-  const px = W * clawX, sway = Math.max(-14, Math.min(14, -clawVx * 8));
-  drawArticulatedClaw(px, clawY, sway, clawOpen, isPower);
-
-  // Diagonal cabinet glass reflection
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
-  ctx.beginPath(); ctx.moveTo(W * 0.08, 0); ctx.lineTo(W * 0.22, 0); ctx.lineTo(W * 0.04, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-
   requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
 
-let retryMs = 1500;
-function connectWs() {
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
-  ws.onopen = () => { retryMs = 1500; };
-  ws.onclose = () => { setTimeout(connectWs, retryMs); retryMs = Math.min(5000, retryMs + 1000); };
-  ws.onmessage = (e) => {
-    try {
-      const msg = JSON.parse(e.data);
-      if (msg.type === 'welcome' || msg.type === 'theme') {
-        quietMode = !!msg.quiet_mode;
-        document.body.classList.toggle('panic', !!msg.panic_active);
-        document.getElementById('hud').classList.toggle('light', msg.overlay_style === 'frosted_light');
-        if (window.CA_SFX) {
-          window.CA_SFX.setConfig({
-            muted: quietMode,
-            enabled: msg.sound_enabled !== false,
-            volume: typeof msg.sound_volume === 'number' ? msg.sound_volume : 0.6,
-          });
+  function connectWs() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
+    ws.onclose = () => setTimeout(connectWs, 2000);
+    ws.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'welcome' || msg.type === 'settings') {
+          quietMode = Boolean(msg.quiet_mode ?? msg.data?.asmr_quiet_mode ?? quietMode);
+          if (window.CA_SFX) window.CA_SFX.setConfig(msg.type === 'welcome' ? msg : msg.data);
+        } else if (msg.type === 'panic') {
+          document.body.classList.toggle('panic', Boolean(msg.active));
+        } else if (msg.type === 'live_event' && msg.data?.type === 'danmaku') {
+          const user = msg.data.user?.display_name || '观众';
+          const txt = (msg.data.payload?.text || '').trim();
+          const m = txt.match(/^抓([1-5])?$/);
+          if (m) startGrab(user, m[1] ? Number(m[1]) - 1 : Math.floor(Math.random() * 5));
+          else if (txt === '锁' && state === 'drop' && timing.judge() === 'perfect') {
+            perfectLock = true;
+            fx.floatText(clawX * W, clawY, '⚡ 完美强握 ×3!', '#fde047', 1.3);
+          } else if (txt === '摇机' && Date.now() - lastNudge > 12000) {
+            lastNudge = Date.now();
+            balls.forEach(b => { b.vy -= 140; b.vx += (Math.random() - 0.5) * 160; });
+            showToastMsg(`🫨 ${user} 轻摇机台，彩蛋球重新洗牌！`);
+          }
         }
-        const sb = msg.theme_pack?.game_overrides?.claw_special_ball;
-        if (sb && sb.name) specialBall = { ...specialBall, ...sb };
-        stickerImgs.length = 0;
-        const base = msg.theme_pack?.stickers_base_url || '';
-        const list = msg.stickers || [];
-        if (msg.theme_pack?.has_stickers && base && list.length) {
-          list.slice(0, 8).forEach(s => { const im = new Image(); im.src = `${base}/${s}`; stickerImgs.push(im); });
-        }
-      } else if (msg.type === 'panic_clear') {
-        document.body.classList.toggle('panic', !!msg.panic_active);
-        if (msg.panic_active) queue.length = 0;
-      } else if (msg.type === 'gift_trigger') {
-        superGripUntil = Date.now() + 20000;
-      } else if (msg.type === 'event' && msg.data?.type === 'danmaku') {
-        const txt = (msg.data.payload?.text || '').trim().replace(/[１２３４５]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248));
-        const user = msg.data.user?.display_name || '小伙伴';
-        const m = txt.match(/^抓([1-5])$/);
-        if (m && queue.length < 18) queue.push({ user, slot: Number(m[1]) - 1 });
-        else if (txt === '抓' && queue.length < 18) queue.push({ user, slot: Math.floor(Math.random() * 5) });
-      }
-    } catch {}
-  };
-}
-connectWs();
+      } catch (_) {}
+    };
+  }
+  connectWs();
+})();
 </script>
 </body>
 </html>

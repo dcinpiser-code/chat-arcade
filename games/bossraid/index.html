@@ -3,490 +3,368 @@
 <head>
 <meta charset="utf-8" />
 <title>弹幕打 Boss · Chat Arcade</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
 <style>
-  :root { --aqua: #5cc8ff; --sky: #9be4ff; --gold: #f3d08b; --pink: #f48fb1; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; font-family: "HarmonyOS Sans SC", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; color: #f3f8ff; }
   .arena {
     position: relative; width: 880px; max-width: 97vw; height: 500px; margin: 8px auto;
     border-radius: 22px; overflow: hidden;
-    background: radial-gradient(circle at 50% 38%, rgba(18, 32, 68, 0.90), rgba(5, 9, 22, 0.95));
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1.5px solid rgba(155, 228, 255, 0.42);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 18px 44px rgba(2, 6, 18, 0.65);
-    transition: opacity 0.25s;
+    background: var(--ca-bg);
+    border: 1.5px solid var(--ca-border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 18px 44px rgba(2, 6, 18, 0.72);
   }
-  body.panic .arena { opacity: 0; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .hud-top {
     position: absolute; top: 12px; left: 16px; right: 16px; z-index: 4;
-    display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; pointer-events: none;
+    display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; pointer-events: none;
   }
   .boss-box {
     padding: 9px 14px; border-radius: 14px;
-    background: rgba(8, 14, 30, 0.78); border: 1px solid rgba(244, 143, 177, 0.45);
+    background: rgba(16, 10, 14, 0.86); border: 1px solid rgba(217, 52, 43, 0.55);
   }
-  .b-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 900; margin-bottom: 5px; }
-  .track { height: 11px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
-  .hp-fill { height: 100%; background: linear-gradient(90deg, #f48fb1, #f3d08b); transition: width 0.18s ease; }
-  .ult-pill {
-    padding: 9px 14px; border-radius: 14px; text-align: center;
-    background: rgba(8, 14, 30, 0.78); border: 1px solid rgba(92, 200, 255, 0.45);
-    font-size: 12.5px; font-weight: 900; color: var(--sky);
+  .b-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 900; margin-bottom: 5px; gap: 8px; }
+  .counter-tag {
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    background: rgba(232, 169, 64, 0.2); border: 1px solid rgba(232, 169, 64, 0.55); color: #E8A940;
   }
-  .ult-pill.ready { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 18px rgba(243, 208, 139, 0.45); }
+  .track { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .hp-fill { height: 100%; background: linear-gradient(90deg, #D9342B, #E8A940); transition: width 0.15s ease; }
+  .energy-pill {
+    padding: 8px 13px; border-radius: 14px; text-align: center;
+    background: rgba(16, 10, 14, 0.86); border: 1px solid rgba(49, 184, 137, 0.5);
+    font-size: 12px; font-weight: 900; color: #31B889;
+  }
+  .energy-pill.ready { border-color: #E8A940; color: #E8A940; box-shadow: 0 0 18px rgba(232, 169, 64, 0.4); }
   .warn-banner {
-    position: absolute; top: 78px; left: 50%; transform: translateX(-50%); z-index: 5;
+    position: absolute; top: 82px; left: 50%; transform: translateX(-50%); z-index: 6;
     padding: 6px 18px; border-radius: 999px; font-size: 13px; font-weight: 900;
-    background: rgba(225, 29, 72, 0.90); border: 1.5px solid #fda4af; color: #fff; display: none;
-    box-shadow: 0 0 20px rgba(225, 29, 72, 0.55); white-space: nowrap;
+    background: rgba(217, 52, 43, 0.92); border: 1.5px solid #fda4af; color: #fff; display: none;
+    white-space: nowrap;
   }
-  .kill-banner {
-    position: absolute; top: 120px; left: 50%; transform: translateX(-50%); z-index: 6;
-    display: none; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 16px;
-    background: rgba(15, 23, 42, 0.92); border: 1.5px solid #f3d08b; color: #fde68a;
-    font-size: 14px; font-weight: 900; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-  }
-  .kill-banner img { width: 40px; height: 40px; object-fit: contain; }
   .hud-bot {
     position: absolute; bottom: 10px; left: 16px; right: 16px; z-index: 4;
     display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none;
   }
   .cmd-hint {
-    padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
-    background: rgba(8, 14, 30, 0.80); border: 1px solid rgba(155,228,255,0.3); color: #dbeeff;
+    padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+    background: rgba(16, 10, 14, 0.86); border: 1px solid rgba(232, 169, 64, 0.35); color: #f4e6d0;
   }
   .mvp { display: flex; gap: 6px; }
   .mchip {
     padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
-    background: rgba(243, 208, 139, 0.18); border: 1px solid rgba(243, 208, 139, 0.5); color: var(--gold);
+    background: rgba(232, 169, 64, 0.18); border: 1px solid rgba(232, 169, 64, 0.5); color: #E8A940;
   }
 </style>
 </head>
-<body>
-<div class="arena">
+<body class="style-crimson-ink">
+<div class="arena" id="arena">
   <canvas id="cv" width="880" height="500"></canvas>
   <div class="hud-top">
     <div class="boss-box">
-      <div class="b-row"><span id="bossName">😈 熬夜大魔王</span><span id="bossHpText">1200 / 1200</span></div>
+      <div class="b-row">
+        <span><span id="bossName">😈 熬夜小怪</span> <span class="counter-tag" id="counterTag">🔥 火盾 · 发「冰」破防</span></span>
+        <span id="bossHpText">1200 / 1200</span>
+      </div>
       <div class="track"><div class="hp-fill" id="bossHpBar" style="width:100%"></div></div>
     </div>
-    <div class="ult-pill" id="ultPill">⚡ 团队大招 0%</div>
+    <div class="ca-combo-pill">
+      <span id="comboTxt">连击 ×1</span>
+      <div class="ca-combo-track"><div class="ca-combo-fill" id="comboFill" style="width:0%"></div></div>
+    </div>
+    <div class="energy-pill" id="energyPill">⚡ 团队能量 0%</div>
   </div>
-  <div class="warn-banner" id="warnBanner">⚠️ Boss 蓄力灭世激光！快发「盾」共同防御（0/6）</div>
-  <div class="kill-banner" id="killBanner"><img id="killSticker" alt="" style="display:none;" /><span id="killText"></span></div>
+  <div class="warn-banner" id="warnBanner"></div>
+  <div class="ca-spike-banner" id="spikeBanner" style="display:none;"></div>
+  <div id="overlayHost"></div>
   <div class="hud-bot">
-    <div class="cmd-hint">发「打 / 冲 / 666」攻击 · 「贴贴」回能 · 「盾」防激光 · 满能发「大招」</div>
+    <div class="cmd-hint">发「打 / 火 / 油 / 冰 / 雷」协同攻击 · 能量满40%发「盾」 · 80%发「大招」</div>
     <div class="mvp" id="mvpBar"></div>
   </div>
 </div>
 <script src="/games/_shared/sfx.js"></script>
+<script src="/games/_shared/juice.js"></script>
 <script>
 (() => {
   const cv = document.getElementById('cv');
   const ctx = cv.getContext('2d');
   const BOSSES = [
-    { name: '😈 熬夜大魔王', maxHp: 1200, color: '#5cc8ff', accent: '#f3d08b', kind: 'eye' },
-    { name: '🐉 拖延症怪兽', maxHp: 1800, color: '#f48fb1', accent: '#fde68a', kind: 'dragon' },
-    { name: '🤖 断网小怪', maxHp: 2400, color: '#818cf8', accent: '#38bdf8', kind: 'mech' },
+    { name: '😈 熬夜小怪', maxHp: 1200, color: '#D9342B', accent: '#E8A940', weak: '冰', weakLabel: '🔥 火盾 · 发「冰」破防' },
+    { name: '🐉 拖延大怪', maxHp: 1800, color: '#E8A940', accent: '#31B889', weak: '雷', weakLabel: '⚡ 重甲 · 发「雷」破防' },
+    { name: '🤖 断网大BOSS', maxHp: 2400, color: '#31B889', accent: '#D9342B', weak: '火', weakLabel: '🌿 机甲 · 发「火」破防' },
   ];
-  const BOSS_POS = { x: 440, y: 225 };
-  const SNAP_KEY = 'ca_bossraid_v6';
+  const UPGRADES = [
+    { id: 'chain', title: '⚡ 连锁闪电', desc: '每次攻击额外弹射 +35% 伤害' },
+    { id: 'oil', title: '🔥 燃油狂潮', desc: '「火」与「油」协同伤害提升至 4×' },
+    { id: 'crit', title: '💎 处决暴击', desc: '破防期伤害提升至 3×' },
+  ];
+
+  const combo = window.CA_JUICE.createComboMeter({ decaySec: 3.2, maxMult: 5 });
+  const fx = window.CA_JUICE.createJuiceFX();
+  const ghost = window.CA_JUICE.createGhostRecord('ca_boss_best_v14');
 
   let quietMode = false;
-  let panicActive = false;
-  let stickerUrls = [];
   let bIdx = 0;
   let bossHp = BOSSES[0].maxHp;
-  let ult = 0;
-  let shake = 0;
-  let flash = 0;
-  let shieldGoal = 6, shieldCount = 0, warningTimer = 0;
+  let energy = 25; // Principle #8: One resource (0-100) for both Shield (40%) & Ult (80%)
+  let activeTag = '';
+  let activeTagUntil = 0;
+  let perk = '';
+  let draftActive = false;
+  let draftVotes = [0, 0, 0];
+
+  // Principle #9: Telegraphed Danger (idle -> windup -> strike -> recover)
+  let bossPhase = 'idle';
+  let phaseTimer = 9.0;
+  let shieldUp = false;
+  let spikeUntil = 0; // Principle #10: 10s Power Spike after breaking guard
+
   const shots = [];
-  const floats = [];
-  const sparks = [];
-  const stars = Array.from({ length: 48 }, () => ({
-    x: Math.random() * 880,
-    y: Math.random() * 500,
-    r: 0.7 + Math.random() * 1.6,
-    p: Math.random() * Math.PI * 2,
-  }));
   const dmgMap = new Map();
   const cooldown = new Map();
 
-  // Optional generated core art
-  const bossCoreImg = new Image();
-  let bossCoreReady = false;
-  bossCoreImg.onload = () => { bossCoreReady = true; };
-  bossCoreImg.src = '/assets/art/boss_core.png';
-
-  function loadSnap() {
-    try {
-      const raw = localStorage.getItem(SNAP_KEY);
-      if (!raw) return;
-      const s = JSON.parse(raw);
-      if (Date.now() - (s.ts || 0) > 7200000) return;
-      if (typeof s.bIdx === 'number') bIdx = s.bIdx % BOSSES.length;
-      if (typeof s.bossHp === 'number') bossHp = Math.max(100, Math.min(BOSSES[bIdx].maxHp, s.bossHp));
-      if (typeof s.ult === 'number') ult = Math.max(0, Math.min(100, s.ult));
-    } catch {}
-  }
-  function saveSnap() {
-    try { localStorage.setItem(SNAP_KEY, JSON.stringify({ ts: Date.now(), bIdx, bossHp, ult })); } catch {}
-  }
-  loadSnap();
-
-  function sfx(freq = 540, dur = 0.08) {
-    if (window.CA_SFX) window.CA_SFX.hit(freq > 600, quietMode);
-  }
-
-  function renderHud() {
+  function updateHud() {
     const b = BOSSES[bIdx];
     document.getElementById('bossName').textContent = b.name;
+    document.getElementById('counterTag').textContent = b.weakLabel;
     document.getElementById('bossHpText').textContent = `${Math.max(0, Math.round(bossHp))} / ${b.maxHp}`;
     document.getElementById('bossHpBar').style.width = `${Math.max(0, (bossHp / b.maxHp) * 100)}%`;
-    const ultEl = document.getElementById('ultPill');
-    ultEl.textContent = ult >= 100 ? '🔥 大招就绪！发「大招」' : `⚡ 团队大招 ${Math.min(100, ult)}%`;
-    ultEl.className = 'ult-pill' + (ult >= 100 ? ' ready' : '');
 
-    const top = Array.from(dmgMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    const mvpEl = document.getElementById('mvpBar');
-    mvpEl.textContent = '';
-    top.forEach(([name, dmg], i) => {
+    const ep = document.getElementById('energyPill');
+    ep.textContent = `⚡ 能量 ${Math.round(energy)}%`;
+    ep.className = 'energy-pill' + (energy >= 80 ? ' ready' : '');
+
+    const c = combo.get();
+    document.getElementById('comboTxt').textContent = `连击 ×${c.mult}`;
+    document.getElementById('comboFill').style.width = `${c.pct}%`;
+
+    const sb = document.getElementById('spikeBanner');
+    if (Date.now() < spikeUntil) {
+      const rem = ((spikeUntil - Date.now()) / 1000).toFixed(1);
+      sb.style.display = 'block';
+      sb.textContent = `★ 反击时间！全员伤害 ×2.5（${rem}s）`;
+    } else {
+      sb.style.display = 'none';
+    }
+
+    const top3 = [...dmgMap.entries()].sort((a, x) => x[1] - a[1]).slice(0, 3);
+    const mvpBar = document.getElementById('mvpBar');
+    mvpBar.textContent = '';
+    top3.forEach(([u, d], idx) => {
       const sp = document.createElement('span');
       sp.className = 'mchip';
-      sp.textContent = `#${i+1} ${name} ${dmg}`;
-      mvpEl.appendChild(sp);
+      sp.textContent = `${['🥇', '🥈', '🥉'][idx]} ${u} ${Math.round(d)}`;
+      mvpBar.appendChild(sp);
     });
   }
 
-  function showKillBanner(text) {
-    const el = document.getElementById('killBanner');
-    const st = document.getElementById('killSticker');
-    document.getElementById('killText').textContent = text;
-    if (stickerUrls.length) {
-      st.src = stickerUrls[Math.floor(Math.random() * stickerUrls.length)];
-      st.style.display = 'block';
-    } else {
-      st.style.display = 'none';
-    }
-    el.style.display = 'flex';
-    setTimeout(() => { el.style.display = 'none'; }, 3800);
+  function startDraft() {
+    draftActive = true;
+    draftVotes = [0, 0, 0];
+    const host = document.getElementById('overlayHost');
+    host.innerHTML = `
+      <div class="ca-draft-modal">
+        <div style="font-size:18px;font-weight:900;color:#E8A940;">⚔️ 击破首领！发「选1 / 选2 / 选3」共选团队祝福</div>
+        <div class="ca-draft-grid">
+          ${UPGRADES.map((u, i) => `
+            <div class="ca-draft-card" onclick="window._pickDraft(${i})">
+              <div style="font-size:16px;font-weight:900;color:#fde68a;">选${i + 1} · ${u.title}</div>
+              <div style="font-size:12px;color:#cbd5e1;margin-top:6px;">${u.desc}</div>
+              <div id="dv_${i}" style="font-size:12px;color:#31B889;margin-top:8px;font-weight:800;">0 票</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+    setTimeout(() => {
+      if (!draftActive) return;
+      const best = draftVotes.indexOf(Math.max(...draftVotes));
+      window._pickDraft(best >= 0 ? best : 0);
+    }, 6000);
   }
 
-  function spawnBoss(nextIdx) {
-    bIdx = nextIdx % BOSSES.length;
+  window._pickDraft = (idx) => {
+    if (!draftActive) return;
+    draftActive = false;
+    perk = UPGRADES[idx].id;
+    document.getElementById('overlayHost').innerHTML = '';
+    bIdx = (bIdx + 1) % BOSSES.length;
     bossHp = BOSSES[bIdx].maxHp;
-    ult = 0; warningTimer = 0; shieldCount = 0;
-    document.getElementById('warnBanner').style.display = 'none';
-    saveSnap();
-    renderHud();
-  }
+    bossPhase = 'idle';
+    phaseTimer = 8.0;
+    fx.floatText(440, 220, `获得祝福：${UPGRADES[idx].title}`, '#31B889', 1.3);
+    updateHud();
+  };
 
-  function burstSparks(x, y, color, n = 10) {
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = 1.5 + Math.random() * 4.5;
-      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 2 + Math.random() * 2.5, color, life: 22 + Math.random() * 14 });
+  function fireAttack(user, text) {
+    if (draftActive) {
+      if (text.includes('1')) { draftVotes[0]++; const el = document.getElementById('dv_0'); if (el) el.textContent = `${draftVotes[0]} 票`; }
+      if (text.includes('2')) { draftVotes[1]++; const el = document.getElementById('dv_1'); if (el) el.textContent = `${draftVotes[1]} 票`; }
+      if (text.includes('3')) { draftVotes[2]++; const el = document.getElementById('dv_2'); if (el) el.textContent = `${draftVotes[2]} 票`; }
+      return;
     }
-  }
 
-  function damageBoss(uname, amount, crit = false) {
-    if (bossHp <= 0) return;
-    bossHp = Math.max(0, bossHp - amount);
-    dmgMap.set(uname, (dmgMap.get(uname) || 0) + amount);
-    if (dmgMap.size > 200) dmgMap.delete(dmgMap.keys().next().value);
-    ult = Math.min(100, ult + (crit ? 14 : 8));
-    flash = 1.0;
-    shake = crit ? 9 : 4;
-    burstSparks(BOSS_POS.x + (Math.random() - 0.5) * 40, BOSS_POS.y + (Math.random() - 0.5) * 30, crit ? '#fde68a' : BOSSES[bIdx].color, crit ? 18 : 8);
-    floats.push({
-      x: BOSS_POS.x + (Math.random() - 0.5) * 110,
-      y: BOSS_POS.y - 38,
-      text: crit ? `💥 CRIT -${amount}!` : `-${amount}`,
-      color: crit ? '#fde68a' : '#9be4ff',
-      life: 44,
-    });
-    if (bossHp <= 0) {
-      showKillBanner(`🏆 ${uname} 终结了 ${BOSSES[bIdx].name}！`);
-      if (gameWs && gameWs.readyState === 1) {
-        try { gameWs.send(JSON.stringify({ type: 'game_event', game_id: 'bossraid', data: { kind: 'highlight', label: 'boss_kill' } })); } catch {}
-      }
-      sfx(880, 0.28);
-      setTimeout(() => spawnBoss(bIdx + 1), 4200);
-    }
-    saveSnap();
-    renderHud();
-  }
-
-  function fireShot(uname, crit = false) {
-    if (shots.length > 45) shots.shift();
-    const sx = 60 + Math.random() * 760, sy = 455;
-    shots.push({ x: sx, y: sy, tx: sx, ty: sy, uname, crit, trail: [] });
-  }
-
-  setInterval(() => {
-    if (bossHp <= 0 || panicActive) return;
-    if (warningTimer > 0) {
-      warningTimer -= 1;
-      document.getElementById('warnBanner').textContent = `⚠️ Boss 蓄力灭世激光！快发「盾」防御（${shieldCount}/${shieldGoal} · ${warningTimer}s）`;
-      if (warningTimer === 0) {
-        document.getElementById('warnBanner').style.display = 'none';
-        if (shieldCount >= shieldGoal) {
-          floats.push({ x: BOSS_POS.x, y: BOSS_POS.y - 60, text: '🛡️ 完美格挡！触发全员破防反击！', color: '#5cc8ff', life: 65 });
-          damageBoss('全员护盾反击', 160, true);
-        } else {
-          floats.push({ x: BOSS_POS.x, y: BOSS_POS.y - 60, text: '💥 护盾不足，Boss 气势大涨！', color: '#f48fb1', life: 55 });
-        }
-        shieldCount = 0;
-      }
-    } else if (Math.random() < 0.08) {
-      warningTimer = 18; shieldCount = 0;
-      document.getElementById('warnBanner').style.display = 'block';
-    }
-  }, 1000);
-
-  function drawBoss(t) {
     const b = BOSSES[bIdx];
-    const hpRatio = bossHp / b.maxHp;
-    const rage = hpRatio < 0.35 ? 1.6 : hpRatio < 0.65 ? 1.25 : 1.0;
-    const by = BOSS_POS.y + Math.sin(t * 1.4) * 7 - flash * 5;
-    const bx = BOSS_POS.x + (Math.random() - 0.5) * flash * 6;
+    const now = Date.now();
+    const elem = text.includes('火') ? '火' : text.includes('油') ? '油' : text.includes('冰') ? '冰' : text.includes('雷') ? '雷' : '';
+    const cm = combo.hit(`${user}:${elem}`);
+    let dmg = (24 + Math.random() * 14) * (1 + (cm.mult - 1) * 0.25);
+    let label = '';
 
-    // Background nebula aura
-    const aura = ctx.createRadialGradient(bx, by, 18, bx, by, 150);
-    aura.addColorStop(0, flash > 0.25 ? 'rgba(255,255,255,0.45)' : (warningTimer > 0 ? 'rgba(244,63,94,0.34)' : 'rgba(92,200,255,0.26)'));
-    aura.addColorStop(1, 'rgba(6,10,22,0)');
-    ctx.fillStyle = aura;
-    ctx.beginPath(); ctx.arc(bx, by, 150, 0, Math.PI * 2); ctx.fill();
-
-    // Soft outer halo (removed rough geometric wings)
-    ctx.strokeStyle = 'rgba(155, 228, 255, 0.22)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(bx, by, 74, 0, Math.PI * 2); ctx.stroke();
-
-    // Dual counter-rotating zodiac rings
-    ctx.save();
-    ctx.translate(bx, by);
-    ctx.rotate(t * 0.55 * rage);
-    ctx.strokeStyle = warningTimer > 0 ? '#fb7185' : b.accent;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([16, 10]);
-    ctx.beginPath(); ctx.arc(0, 0, 88, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
-    for (let i = 0; i < 6; i++) {
-      const a = (Math.PI * 2 / 6) * i;
-      ctx.fillStyle = b.accent;
-      ctx.beginPath(); ctx.arc(Math.cos(a) * 88, Math.sin(a) * 88, 3.5, 0, Math.PI * 2); ctx.fill();
+    // Principle #6: Synergy (Oil + Fire = 4x, Ice + Thunder = 3x)
+    if (elem && now < activeTagUntil) {
+      if ((activeTag === '油' && elem === '火') || (activeTag === '火' && elem === '油')) {
+        dmg *= (perk === 'oil' ? 4.0 : 3.2);
+        label = '🔥 爆燃协同!';
+        fx.hitstop(55);
+      } else if ((activeTag === '冰' && elem === '雷') || (activeTag === '雷' && elem === '冰')) {
+        dmg *= 2.8;
+        label = '⚡ 超导暴击!';
+      }
     }
+    if (elem) {
+      activeTag = elem;
+      activeTagUntil = now + 5000;
+    }
+
+    // Principle #7: Hard Counter
+    if (elem === b.weak) {
+      dmg *= 1.8;
+      label = label || '💥 破防克制!';
+    }
+    if (bossPhase === 'recover' || now < spikeUntil) {
+      dmg *= (perk === 'crit' ? 3.0 : 2.2);
+    }
+    if (perk === 'chain') dmg *= 1.35;
+
+    bossHp = Math.max(0, bossHp - dmg);
+    energy = Math.min(100, energy + 6);
+    dmgMap.set(user, (dmgMap.get(user) || 0) + dmg);
+
+    const sx = 80 + Math.random() * 720;
+    const sy = 450;
+    shots.push({ x: sx, y: sy, tx: 440 + (Math.random() - 0.5) * 40, ty: 220 + (Math.random() - 0.5) * 30, p: 0, c: elem === '火' ? '#D9342B' : elem === '冰' ? '#5cc8ff' : '#E8A940' });
+    fx.ring(440, 220, label ? '#E8A940' : '#D9342B', 64);
+    fx.burst(440, 220, label ? 16 : 8, ['#D9342B', '#E8A940', '#31B889']);
+    fx.floatText(440 + (Math.random() - 0.5) * 90, 190, `${label} -${Math.round(dmg)}`, label ? '#fde68a' : '#f4e6d0', label ? 1.25 : 1.0);
+    fx.shake(label ? 8 : 3.5);
+    if (window.CA_SFX) window.CA_SFX.hit(Boolean(label), quietMode);
+
+    if (bossHp <= 0) {
+      ghost.recordScore(Math.round([...dmgMap.values()].reduce((a, c) => a + c, 0)));
+      fx.burst(440, 220, 36, ['#E8A940', '#31B889', '#D9342B']);
+      startDraft();
+    }
+    updateHud();
+  }
+
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - lastT) / 1000);
+    lastT = now;
+
+    if (!fx.isFrozen()) {
+      combo.step(dt);
+      phaseTimer -= dt;
+      const wb = document.getElementById('warnBanner');
+      if (bossPhase === 'idle' && phaseTimer <= 0) {
+        bossPhase = 'windup'; phaseTimer = 2.2; shieldUp = false;
+        wb.style.display = 'block';
+        wb.textContent = '⚠️ Boss 蓄力强力光束！快发「盾」消耗40%能量防御！';
+      } else if (bossPhase === 'windup' && phaseTimer <= 0) {
+        bossPhase = 'strike'; phaseTimer = 0.5;
+        if (!shieldUp) {
+          fx.shake(14);
+          fx.floatText(440, 280, '💥 未能及时举盾！', '#fb7185', 1.3);
+        } else {
+          spikeUntil = Date.now() + 10000;
+          fx.floatText(440, 280, '🛡️ 完美格挡！进入10秒破防处决！', '#31B889', 1.3);
+        }
+        wb.style.display = 'none';
+      } else if (bossPhase === 'strike' && phaseTimer <= 0) {
+        bossPhase = 'recover'; phaseTimer = 4.0;
+      } else if (bossPhase === 'recover' && phaseTimer <= 0) {
+        bossPhase = 'idle'; phaseTimer = 8.5;
+      }
+    }
+
+    ctx.save();
+    ctx.clearRect(0, 0, 880, 500);
+    fx.applyShake(ctx, dt);
+
+    // Boss core geometric ink silhouette
+    const b = BOSSES[bIdx];
+    const pulse = 1 + Math.sin(now * 0.004) * 0.05;
+    ctx.save();
+    ctx.translate(440, 220);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = bossPhase === 'windup' ? '#D9342B' : '#181016';
+    ctx.strokeStyle = b.accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * 2 * i) / 6 + now * 0.0008;
+      const rx = Math.cos(a) * 68;
+      const ry = Math.sin(a) * 68;
+      if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Eye
+    ctx.fillStyle = bossPhase === 'recover' ? '#31B889' : '#E8A940';
+    ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    // Central Boss Core (generated art if available, else multi-layer crystal core)
-    if (bossCoreReady) {
-      ctx.save();
-      ctx.beginPath(); ctx.arc(bx, by, 62, 0, Math.PI * 2); ctx.clip();
-      ctx.drawImage(bossCoreImg, bx - 64, by - 64, 128, 128);
-      ctx.restore();
-      ctx.strokeStyle = flash > 0.25 ? '#ffffff' : b.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(bx, by, 62, 0, Math.PI * 2); ctx.stroke();
-    } else {
-      // Ornate faceted crystal body
-      const cg = ctx.createRadialGradient(bx - 16, by - 16, 6, bx, by, 58);
-      cg.addColorStop(0, '#ffffff');
-      cg.addColorStop(0.35, b.color);
-      cg.addColorStop(1, '#0f172a');
-      ctx.fillStyle = flash > 0.3 ? '#ffffff' : cg;
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const a = (Math.PI * 2 / 8) * i + Math.PI / 8;
-        const r = i % 2 === 0 ? 58 : 50;
-        const px = bx + Math.cos(a) * r, py = by + Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.closePath(); ctx.fill();
-      ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke();
-
-      // Expressive glowing iris
-      const lookX = Math.sin(t * 0.9) * 4;
-      ctx.fillStyle = warningTimer > 0 ? '#fda4af' : '#fef08a';
-      ctx.beginPath(); ctx.ellipse(bx + lookX, by, 14, 22, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.ellipse(bx + lookX, by, 5, 14, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i];
+      s.p += dt * 4.5;
+      if (s.p >= 1) { shots.splice(i, 1); continue; }
+      const x = s.x + (s.tx - s.x) * s.p;
+      const y = s.y + (s.ty - s.y) * s.p;
+      ctx.fillStyle = s.c;
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Cracked armor lines at <60% and <30% HP
-    if (hpRatio < 0.6) {
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(bx - 32, by - 24); ctx.lineTo(bx - 12, by - 6); ctx.lineTo(bx - 22, by + 16); ctx.stroke();
-    }
-    if (hpRatio < 0.3) {
-      ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(bx + 28, by - 28); ctx.lineTo(bx + 10, by); ctx.lineTo(bx + 26, by + 24); ctx.stroke();
-    }
-
-    // Shield dome during laser warning
-    if (warningTimer > 0 && shieldCount > 0) {
-      const pct = Math.min(1, shieldCount / shieldGoal);
-      ctx.strokeStyle = `rgba(92, 200, 255, ${0.35 + pct * 0.55})`;
-      ctx.lineWidth = 4 + pct * 4;
-      ctx.beginPath();
-      ctx.arc(BOSS_POS.x, 455, 220, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.stroke();
-    }
-  }
-
-  let lastTs = performance.now(), acc = 0;
-  function loop(now) {
-    if (!document.hidden) {
-      acc = Math.min(acc + Math.max(0, now - lastTs), 64);
-      while (acc >= 16.67) {
-        shake *= 0.85; flash *= 0.84;
-        for (let i = shots.length - 1; i >= 0; i--) {
-          const s = shots[i];
-          s.trail.push({ x: s.x, y: s.y });
-          if (s.trail.length > 8) s.trail.shift();
-          s.x += (BOSS_POS.x - s.x) * 0.15;
-          s.y += (BOSS_POS.y - s.y) * 0.15;
-          if (Math.hypot(BOSS_POS.x - s.x, BOSS_POS.y - s.y) < 38) {
-            shots.splice(i, 1);
-            const dmg = s.crit ? 85 : 32 + Math.floor(Math.random() * 18);
-            damageBoss(s.uname, dmg, s.crit);
-            sfx(s.crit ? 760 : 480, 0.07);
-          }
-        }
-        for (let i = sparks.length - 1; i >= 0; i--) {
-          const sp = sparks[i]; sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.12;
-          if (--sp.life <= 0) sparks.splice(i, 1);
-        }
-        for (let i = floats.length - 1; i >= 0; i--) {
-          floats[i].y -= 0.95;
-          if (--floats[i].life <= 0) floats.splice(i, 1);
-        }
-        acc -= 16.67;
-      }
-
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      const t = now * 0.0018;
-      // Twinkling starfield
-      for (const st of stars) {
-        ctx.globalAlpha = 0.25 + 0.55 * Math.abs(Math.sin(t * 1.4 + st.p));
-        ctx.fillStyle = '#e0f2fe';
-        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      ctx.save();
-      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-      drawBoss(t);
-
-      // Comet shots
-      for (const s of shots) {
-        for (let ti = 0; ti < s.trail.length; ti++) {
-          const tp = s.trail[ti];
-          ctx.globalAlpha = (ti + 1) / s.trail.length * 0.45;
-          ctx.fillStyle = s.crit ? '#fde047' : '#5cc8ff';
-          ctx.beginPath(); ctx.arc(tp.x, tp.y, (ti + 1) * 0.8, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = s.crit ? '#fde68a' : '#9be4ff';
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.crit ? 8 : 5.5, 0, Math.PI * 2); ctx.fill();
-        ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText(s.uname.slice(0, 5), s.x, s.y + 18);
-      }
-
-      for (const sp of sparks) {
-        ctx.globalAlpha = Math.min(1, sp.life / 18);
-        ctx.fillStyle = sp.color;
-        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      for (const f of floats) {
-        ctx.globalAlpha = Math.min(1, f.life / 16);
-        ctx.fillStyle = f.color;
-        ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(f.text, f.x, f.y);
-      }
-      ctx.globalAlpha = 1;
-      ctx.restore();
-    }
-    lastTs = now;
+    fx.draw(ctx, dt);
+    ctx.restore();
+    updateHud();
     requestAnimationFrame(loop);
   }
+  requestAnimationFrame(loop);
 
-  function applyTheme(msg) {
-    quietMode = !!msg.quiet_mode;
-    panicActive = !!msg.panic_active;
-    document.body.classList.toggle('panic', panicActive);
-    if (window.CA_SFX) {
-      window.CA_SFX.setConfig({
-        muted: quietMode,
-        enabled: msg.sound_enabled !== false,
-        volume: typeof msg.sound_volume === 'number' ? msg.sound_volume : 0.6,
-      });
-    }
-    const base = msg.theme_pack?.stickers_base_url || '';
-    const list = msg.stickers || [];
-    stickerUrls = (base && list.length) ? list.map(s => `${base}/${s}`) : [];
-  }
-
-  let gameWs = null;
-  let retryMs = 1500;
-  function connectGameWs() {
+  function connectWs() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    gameWs = new WebSocket(`${proto}//${location.host}/ws/game`);
-    gameWs.onopen = () => { retryMs = 1500; };
-    gameWs.onclose = () => {
-      setTimeout(connectGameWs, retryMs);
-      retryMs = Math.min(5000, retryMs + 1000);
-    };
-    gameWs.onmessage = (e) => {
+    const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
+    ws.onclose = () => setTimeout(connectWs, 2000);
+    ws.onmessage = (e) => {
       try {
-        const m = JSON.parse(e.data);
-        if (m.type === 'welcome' || m.type === 'theme') {
-          applyTheme(m);
-        } else if (m.type === 'panic_clear') {
-          panicActive = !!m.panic_active;
-          document.body.classList.toggle('panic', panicActive);
-        } else if (m.type === 'gift_trigger') {
-          const uname = m.data?.user_name || '礼物';
-          fireShot(uname, true); fireShot(uname, true);
-        } else if (m.type === 'event' && m.data?.type === 'danmaku') {
-          const ev = m.data;
-          const txt = (ev.payload?.text || '').trim();
-          const uname = ev.user?.display_name || '星友';
-          const ukey = ev.user?.platform_user_id || uname;
-          const now = Date.now();
-          if (now - (cooldown.get(ukey) || 0) < 1200) return;
-          cooldown.set(ukey, now);
-
-          if (/^(打|冲|666|攻击|hit|atk)$/i.test(txt)) fireShot(uname, Math.random() < 0.2);
-          else if (/^(盾|防御|护盾|shield)$/i.test(txt)) {
-            if (warningTimer > 0) {
-              shieldCount += 1;
-              floats.push({ x: 140 + Math.random() * 600, y: 390, text: `🛡️ ${uname} 展开护盾`, color: '#5cc8ff', life: 45 });
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'welcome' || msg.type === 'settings') {
+          quietMode = Boolean(msg.quiet_mode ?? msg.data?.asmr_quiet_mode ?? quietMode);
+          if (window.CA_SFX) window.CA_SFX.setConfig(msg.type === 'welcome' ? msg : msg.data);
+          if (typeof (msg.panic_active ?? msg.data?.panic_active) === 'boolean') {
+            document.body.classList.toggle('panic', Boolean(msg.panic_active ?? msg.data?.panic_active));
+          }
+        } else if (msg.type === 'panic') {
+          document.body.classList.toggle('panic', Boolean(msg.active));
+        } else if (msg.type === 'live_event' && msg.data?.type === 'danmaku') {
+          const user = msg.data.user?.display_name || '观众';
+          const txt = (msg.data.payload?.text || '').trim();
+          if (txt === '盾' && energy >= 40 && bossPhase === 'windup') {
+            energy -= 40; shieldUp = true;
+            fx.floatText(440, 260, `🛡️ ${user} 举盾成功！`, '#31B889', 1.2);
+          } else if (txt === '大招' && energy >= 80) {
+            energy -= 80;
+            fireAttack(user, '火油冰雷');
+          } else if (/^(打|冲|666|火|油|冰|雷|选1|选2|选3)/.test(txt)) {
+            const last = cooldown.get(user) || 0;
+            if (Date.now() - last > 500) {
+              cooldown.set(user, Date.now());
+              fireAttack(user, txt);
             }
-          } else if (/^(大招|终结|ult)$/i.test(txt)) {
-            if (ult >= 100) {
-              ult = 0;
-              damageBoss(`${uname} 触发团队大招`, 280, true);
-              sfx(960, 0.22);
-            }
-          } else if (/^(贴贴|加油|摸摸)$/.test(txt)) {
-            ult = Math.min(100, ult + 6);
-            floats.push({ x: BOSS_POS.x + (Math.random()-0.5)*140, y: 360, text: `💖 ${uname} 应援充能 +6%`, color: '#f48fb1', life: 40 });
-            renderHud();
           }
         }
-      } catch {}
+      } catch (_) {}
     };
   }
-
-  connectGameWs();
-  renderHud();
-  requestAnimationFrame(loop);
+  connectWs();
 })();
 </script>
 </body>

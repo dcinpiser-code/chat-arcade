@@ -3,248 +3,141 @@
 <head>
 <meta charset="utf-8" />
 <title>弹幕助力赛跑</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
 <style>
-  :root { --ink: #162a4c; --blue: #3ba7f0; --pink: #f47ca0; --gold: #f5b942; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
   .wrap {
     width: 100%; max-width: 940px; margin: 16px auto; padding: 18px 24px 22px;
-    border-radius: 22px; background: rgba(9, 16, 36, 0.86);
-    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-radius: 22px; background: rgba(9, 16, 36, 0.9);
     border: 1.5px solid rgba(155, 228, 255, 0.42);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 18px 44px rgba(3, 7, 20, 0.6);
-    color: #f3f8ff;
+    box-shadow: 0 18px 44px rgba(3, 7, 20, 0.65);
   }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-  .title { font-size: 21px; font-weight: 900; color: #fff; }
-  .hint { font-size: 13px; font-weight: 800; color: #9be4ff; background: rgba(92,200,255,0.16); border: 1px solid rgba(155,228,255,0.4); border-radius: 999px; padding: 4px 13px; }
-  .controls { display: flex; gap: 6px; }
-  .btn { cursor: pointer; font-weight: 800; font-size: 12px; border: 1px solid rgba(155,228,255,0.4); border-radius: 10px; padding: 5px 10px; background: rgba(255,255,255,0.08); color: #fff; }
-  .btn:hover { background: rgba(92,200,255,0.22); }
-  .obs .controls { display: none; }
-  .lane { position: relative; margin: 13px 0; }
-  .lane-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 900; color: #f3f8ff; margin-bottom: 5px; }
-  .mvp-tag { font-size: 12px; font-weight: 800; color: #f3d08b; background: rgba(243,208,139,0.16); padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(243,208,139,0.45); }
-  .track { position: relative; height: 38px; border-radius: 999px; background: rgba(0,0,0,0.4); border: 1.5px solid rgba(155,228,255,0.35); overflow: hidden; }
-  .fill { height: 100%; width: 0%; transition: width 0.26s cubic-bezier(.22,1,.36,1); border-radius: 999px; }
-  .finish { position: absolute; right: 10px; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(180deg, var(--ink) 0 8px, #fff 8px 16px); opacity: 0.65; }
-  .runner {
-    position: absolute; top: 50%; transform: translate(-50%, -50%);
-    width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink);
-    display: flex; align-items: center; justify-content: center; font-size: 18px;
-    transition: left 0.26s cubic-bezier(.22,1,.36,1);
-  }
-  .toast { margin-top: 10px; min-height: 24px; font-size: 14.5px; font-weight: 800; color: #d64e7a; text-align: center; }
-  .winner {
-    margin-top: 10px; padding: 11px 16px; border-radius: 16px;
-    background: linear-gradient(90deg, #fff5d9, #ffe4ee);
-    border: 3px solid var(--gold); text-align: center;
-    font-size: 20px; font-weight: 900; color: var(--ink);
-  }
-  body.panic { opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .title { font-size: 20px; font-weight: 900; color: #fff; }
+  .hint { font-size: 12.5px; font-weight: 800; color: #9be4ff; background: rgba(92,200,255,0.16); border: 1px solid rgba(155,228,255,0.4); border-radius: 999px; padding: 4px 12px; }
+  .lane { position: relative; margin: 14px 0; }
+  .lane-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 900; margin-bottom: 5px; }
+  .item-tag { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(243,208,139,0.18); border: 1px solid rgba(243,208,139,0.45); color: #fde68a; }
+  .track { position: relative; height: 38px; border-radius: 999px; background: rgba(0,0,0,0.45); border: 1.5px solid rgba(155,228,255,0.35); overflow: hidden; }
+  .fill { height: 100%; width: 0%; transition: width 0.25s cubic-bezier(.22,1,.36,1); border-radius: 999px; }
+  .runner { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 2px solid #162a4c; display: flex; align-items: center; justify-content: center; font-size: 17px; transition: left 0.25s; }
+  .ghost-runner { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.22); border: 1.5px dashed #9be4ff; display: flex; align-items: center; justify-content: center; font-size: 13px; opacity: 0.7; pointer-events: none; }
+  .toast { margin-top: 10px; font-size: 13.5px; font-weight: 800; color: #fde68a; text-align: center; }
 </style>
 </head>
 <body>
 <div class="wrap" id="app">
   <div class="head">
-    <div class="title" id="topicTitle">🏁 弹幕阵营冲刺赛</div>
-    <div class="hint" id="hint">发送弹幕「1」「2」「3」或队名帮你的阵营冲线！</div>
-    <div class="controls">
-      <button class="btn" id="btnTopic">切换话题</button>
-      <button class="btn" id="btnReset">重置比赛</button>
-    </div>
+    <div class="title">🏁 弹幕阵营冲刺赛</div>
+    <div class="hint">发「1/2/3」稳健加速 · 「冲1/冲2/冲3」氮气冒险 · 「捷径1~3」隐藏近道</div>
+    <span class="ca-ghost-tag" id="ghostTag">👻 幽灵纪录 0.0s</span>
   </div>
   <div id="lanes"></div>
-  <div class="toast" id="toast">等待观众发弹幕「1 / 2 / 3」助力，每队领跑粉丝将登上 MVP！</div>
-  <div class="winner" id="winner" style="display:none;"></div>
+  <div class="toast" id="toast">排名越靠后，自动获得越强的追赶道具（🚀火箭 / 🛡️护盾）！</div>
 </div>
 <script src="/games/_shared/sfx.js"></script>
+<script src="/games/_shared/juice.js"></script>
 <script>
 (() => {
-  const params = new URLSearchParams(location.search);
-  if (params.get('obs') === '1') document.getElementById('app').classList.add('obs');
   const GOAL = 28;
+  const ghost = window.CA_JUICE.createGhostRecord('ca_race_best_v14');
+  let quietMode = false, finished = false, startAt = Date.now(), ghostPct = 0;
 
-  const TOPICS = [
-    {
-      title: '🏁 弹幕阵营冲刺赛',
-      teams: [
-        { id: 1, name: '蓝蝶队', keys: ['1', '蓝蝶', '蓝'], icon: '🦋', color: 'linear-gradient(90deg,#7ad0ff,#3ba7f0)' },
-        { id: 2, name: '樱花队', keys: ['2', '樱花', '粉'], icon: '🌸', color: 'linear-gradient(90deg,#ffc0d4,#f47ca0)' },
-        { id: 3, name: '星芒队', keys: ['3', '星芒', '奶金', '金'], icon: '✨', color: 'linear-gradient(90deg,#fbe2b9,#f5b942)' },
-      ],
-    },
-    {
-      title: '🍜 主播今晚宵夜吃啥？',
-      teams: [
-        { id: 1, name: '热辣火锅', keys: ['1', '火锅'], icon: '🍲', color: 'linear-gradient(90deg,#ff9a8b,#ff6a88)' },
-        { id: 2, name: '快乐烧烤', keys: ['2', '烧烤', '撸串'], icon: '🍢', color: 'linear-gradient(90deg,#fbe2b9,#f5b942)' },
-        { id: 3, name: '冰镇奶茶', keys: ['3', '奶茶', '果茶'], icon: '🧋', color: 'linear-gradient(90deg,#7ad0ff,#3ba7f0)' },
-      ],
-    },
-    {
-      title: '🎤 接下来直播间玩什么？',
-      teams: [
-        { id: 1, name: '再唱一首', keys: ['1', '唱歌', '唱'], icon: '🎵', color: 'linear-gradient(90deg,#ffc0d4,#f47ca0)' },
-        { id: 2, name: '再打一把', keys: ['2', '游戏', '再来'], icon: '🎮', color: 'linear-gradient(90deg,#7ad0ff,#3ba7f0)' },
-        { id: 3, name: '唠嗑杂谈', keys: ['3', '杂谈', '聊天'], icon: '💬', color: 'linear-gradient(90deg,#fbe2b9,#f5b942)' },
-      ],
-    },
+  const teams = [
+    { id: 1, name: '蓝蝶队', icon: '🦋', color: 'linear-gradient(90deg,#7ad0ff,#3ba7f0)', score: 0 },
+    { id: 2, name: '樱花队', icon: '🌸', color: 'linear-gradient(90deg,#ffc0d4,#f47ca0)', score: 0 },
+    { id: 3, name: '星芒队', icon: '✨', color: 'linear-gradient(90deg,#fbe2b9,#f5b942)', score: 0 },
   ];
 
-  let topicIdx = 0;
-  let teams = [];
-  let finished = false;
-  let lastBoost = 0;
-  const userCooldown = new Map();
-  const _FW_MAP = { '０':'0','１':'1','２':'2','３':'3','４':'4','５':'5','６':'6','７':'7','８':'8','９':'9','\u3000':' ' };
-  function normText(s) { return String(s || '').replace(/[０-９\u3000]/g, ch => _FW_MAP[ch] || ch).trim(); }
-  function getUkey(ev, uname) {
-    if (ev.user?.platform_user_id) return `u:${ev.user.platform_user_id}`;
-    if (ev.user?.open_id) return `o:${ev.user.open_id}`;
-    return `n:${uname}`;
-  }
-
-  const lanesEl = document.getElementById('lanes');
-  const toastEl = document.getElementById('toast');
-  const winnerEl = document.getElementById('winner');
-  const topicTitleEl = document.getElementById('topicTitle');
-  const hintEl = document.getElementById('hint');
-
-  function applyTopic(idx) {
-    topicIdx = idx % TOPICS.length;
-    const tp = TOPICS[topicIdx];
-    topicTitleEl.textContent = tp.title;
-    teams = tp.teams.map(t => ({ ...t, score: 0, fans: new Map() }));
-    hintEl.textContent = '发弹幕 ' + teams.map(t => `「${t.id}/${t.name}」`).join(' ') + ' 助力！';
-    finished = false;
-    winnerEl.style.display = 'none';
-    render();
-  }
-
-  function topFanText(fansMap) {
-    if (!fansMap.size) return '等待领跑者';
-    let best = '', max = 0;
-    for (const [k, v] of fansMap.entries()) {
-      if (v > max) { max = v; best = k; }
-    }
-    return `MVP: ${best} ×${max}`;
+  function comebackItem(rankIdx) {
+    if (rankIdx === 2) return '🚀 末位火箭 (+2)';
+    if (rankIdx === 1) return '🛡️ 追赶护盾';
+    return '🍌 领跑香蕉';
   }
 
   function render() {
-    lanesEl.textContent = '';
-    for (const t of teams) {
-      const pct = Math.min(100, (t.score / GOAL) * 100);
-      const lane = document.createElement('div'); lane.className = 'lane';
-      const top = document.createElement('div'); top.className = 'lane-top';
-      const leftLabel = document.createElement('span'); leftLabel.textContent = `${t.icon} ${t.name}（发「${t.id}」）`;
-      const mvp = document.createElement('span'); mvp.className = 'mvp-tag'; mvp.textContent = topFanText(t.fans);
-      const rightLabel = document.createElement('span'); rightLabel.textContent = `${t.score} / ${GOAL}`;
-      top.append(leftLabel, mvp, rightLabel);
-
-      const track = document.createElement('div'); track.className = 'track';
-      const fill = document.createElement('div'); fill.className = 'fill';
-      fill.style.width = `${pct}%`; fill.style.background = t.color;
-      const fin = document.createElement('div'); fin.className = 'finish';
-      const runner = document.createElement('div'); runner.className = 'runner';
-      runner.textContent = t.icon;
-      runner.style.left = `calc(${Math.max(4, Math.min(94, pct))}%)`;
-      track.append(fill, fin, runner);
-      lane.append(top, track);
-      lanesEl.appendChild(lane);
-    }
+    const bestMs = ghost.getBestTimeMs() || 18000;
+    document.getElementById('ghostTag').textContent = `👻 幽灵纪录 ${(bestMs / 1000).toFixed(1)}s`;
+    const sorted = [...teams].sort((a, b) => b.score - a.score);
+    const lanes = document.getElementById('lanes');
+    lanes.textContent = '';
+    teams.forEach((t, idx) => {
+      const pct = Math.min(100, Math.round((t.score / GOAL) * 100));
+      const rankIdx = sorted.indexOf(t);
+      const div = document.createElement('div');
+      div.className = 'lane';
+      div.innerHTML = `
+        <div class="lane-top">
+          <span>${t.icon} ${t.id}. ${t.name} (${t.score}/${GOAL})</span>
+          <span class="item-tag">${comebackItem(rankIdx)}</span>
+        </div>
+        <div class="track">
+          <div class="fill" style="width:${pct}%;background:${t.color};"></div>
+          ${idx === 0 ? `<div class="ghost-runner" style="left:${Math.max(4, Math.min(96, ghostPct))}%;">👻</div>` : ''}
+          <div class="runner" style="left:${Math.max(4, Math.min(96, pct))}%;">${t.icon}</div>
+        </div>`;
+      lanes.appendChild(div);
+    });
   }
 
-  function boostTeam(team, uname) {
-    if (finished) return;
-    team.score = Math.min(GOAL, team.score + 1);
-    team.fans.set(uname, (team.fans.get(uname) || 0) + 1);
-    toastEl.textContent = `${team.icon} ${uname} 为「${team.name}」助力 +1！`;
-    if (team.score >= GOAL) {
+  setInterval(() => {
+    if (!finished) {
+      const bestMs = ghost.getBestTimeMs() || 18000;
+      ghostPct = Math.min(100, ((Date.now() - startAt) / bestMs) * 100);
+      render();
+    }
+  }, 250);
+
+  function boost(teamIdx, amount, user, note) {
+    if (finished || teamIdx < 0 || teamIdx > 2) return;
+    const t = teams[teamIdx];
+    t.score = Math.max(0, t.score + amount);
+    document.getElementById('toast').textContent = `${user} 为「${t.name}」${note}！`;
+    if (window.CA_SFX) window.CA_SFX.kalimba(teamIdx, quietMode);
+    if (t.score >= GOAL) {
       finished = true;
-      winnerEl.style.display = 'block';
-      winnerEl.textContent = `🎉 「${team.icon} ${team.name}」胜出！本队 ${topFanText(team.fans)}！`;
+      const elapsed = Date.now() - startAt;
+      ghost.recordTime(elapsed);
+      document.getElementById('toast').textContent = `🏆 「${t.name}」冲线夺冠！（用时 ${(elapsed / 1000).toFixed(1)}s，2.5s后极速重开）`;
+      if (window.CA_SFX) window.CA_SFX.win(quietMode);
+      setTimeout(() => {
+        teams.forEach(x => x.score = 0);
+        finished = false; startAt = Date.now(); render();
+      }, 2500);
     }
     render();
   }
 
-  document.getElementById('btnReset').addEventListener('click', () => applyTopic(topicIdx));
-  document.getElementById('btnTopic').addEventListener('click', () => applyTopic(topicIdx + 1));
-  applyTopic(0);
+  render();
 
-  function handleEvent(ev) {
-    if (!ev || finished) return;
-    const uname = ev.user?.display_name || '观众';
-    const ukey = getUkey(ev, uname);
-    if (ev.type === 'danmaku') {
-      const now = Date.now();
-      if (now - (userCooldown.get(ukey) || 0) < 2500) return;
-      const txt = normText(ev.payload?.text).toLowerCase();
-      const banM = txt.match(/^蕉\s*([1-3])$/);
-      if (banM) {
-        const target = teams[Number(banM[1]) - 1];
-        if (target && target.score > 0) {
-          userCooldown.set(ukey, now);
-          target.score = Math.max(0, target.score - 1);
-          toastEl.textContent = `🍌 ${uname} 朝「${target.name}」扔出香蕉皮（-1）！`;
-          render();
-        }
-        return;
-      }
-      for (const t of teams) {
-        if (t.keys.some(k => txt === k.toLowerCase() || (k.length >= 2 && txt.includes(k.toLowerCase())))) {
-          userCooldown.set(ukey, now);
-          boostTeam(t, uname);
-          return;
-        }
-      }
-    } else if (ev.type === 'gift' || ev.type === 'super_chat' || ev.type === 'guard') {
-      const now = Date.now();
-      if (now - lastBoost < 800) return;
-      lastBoost = now;
-      const gname = ev.payload?.gift_name || (ev.type === 'guard' ? '大航海' : '醒目留言');
-      for (const t of teams) t.score = Math.min(GOAL, t.score + 1);
-      toastEl.textContent = `🎆 ${uname} 送出「${gname}」，全场阵营同步加速 +1！`;
-      const champ = teams.find(t => t.score >= GOAL);
-      if (champ) {
-        finished = true;
-        winnerEl.style.display = 'block';
-        winnerEl.textContent = `🎉 冲线成功！「${champ.icon} ${champ.name}」夺冠！`;
-      }
-      render();
-    }
-  }
-
-  let quietMode = false;
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  function connect() {
+  function connectWs() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
+    ws.onclose = () => setTimeout(connectWs, 2000);
     ws.onmessage = (e) => {
       try {
         const msg = JSON.parse(e.data);
-        if (msg.type === 'welcome' || msg.type === 'theme') {
-          quietMode = !!msg.quiet_mode;
-          document.body.classList.toggle('panic', !!msg.panic_active);
-          if (window.CA_SFX) {
-            window.CA_SFX.setConfig({
-              muted: quietMode,
-              enabled: msg.sound_enabled !== false,
-              volume: typeof msg.sound_volume === 'number' ? msg.sound_volume : 0.6,
-            });
+        if (msg.type === 'welcome' || msg.type === 'settings') {
+          quietMode = Boolean(msg.quiet_mode ?? msg.data?.asmr_quiet_mode ?? quietMode);
+          if (window.CA_SFX) window.CA_SFX.setConfig(msg.type === 'welcome' ? msg : msg.data);
+        } else if (msg.type === 'panic') {
+          document.body.classList.toggle('panic', Boolean(msg.active));
+        } else if (msg.type === 'game_cmd' && msg.game_id === 'race' && msg.cmd === 'reset') {
+          teams.forEach(x => x.score = 0); finished = false; startAt = Date.now(); render();
+        } else if (msg.type === 'live_event' && msg.data?.type === 'danmaku') {
+          const user = msg.data.user?.display_name || '观众';
+          const txt = (msg.data.payload?.text || '').trim();
+          if (/^[1-3]$/.test(txt)) boost(Number(txt) - 1, 1, user, '稳健助力 +1');
+          else if (/^冲[1-3]$/.test(txt)) {
+            const ok = Math.random() < 0.72;
+            boost(Number(txt[1]) - 1, ok ? 3 : -1, user, ok ? '🔥 氮气加速 +3' : '💨 引擎过热 -1');
+          } else if (/^捷径[1-3]$/.test(txt)) {
+            boost(Number(txt[2]) - 1, 2, user, '✨ 穿过隐藏近道 +2');
           }
-        } else if (msg.type === 'panic_clear') {
-          document.body.classList.toggle('panic', !!msg.panic_active);
-        } else if (msg.type === 'game_cmd' && msg.game_id === 'race') {
-          if (msg.cmd === 'switch_topic') nextTopic();
-          else if (msg.cmd === 'reset') resetRace();
-        } else if (msg.type === 'event') {
-          handleEvent(msg.data);
         }
-      } catch {}
+      } catch (_) {}
     };
-    ws.onclose = () => setTimeout(connect, 2000);
   }
-  connect();
+  connectWs();
 })();
 </script>
 </body>

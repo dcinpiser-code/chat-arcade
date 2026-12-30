@@ -40,7 +40,7 @@ const filteredFeed = computed(() => {
 const streamDeckPads = [
   { id: 'asmr', icon: 'quiet', title: '深夜助眠', sub: '护耳/触发音' },
   { id: 'singing', icon: 'songs', title: '歌回舞台', sub: '黑胶点歌单' },
-  { id: 'fleet', icon: 'checkin', title: '舰长席位', sub: 'QQ秀底部席位' },
+  { id: 'fleet', icon: 'checkin', title: '舰长席位', sub: '手绘角色观演席' },
   { id: 'marshmallow', icon: 'marshmallow', title: '棉花糖', sub: '朗读与盖章', view: 'marshmallow' },
   { id: 'christmas', icon: 'celebration', title: '冬日庆典', sub: '许愿树/蛋糕' },
   { id: 'arcade', icon: 'games', title: '游乐场', sub: '13款弹幕游戏' },
@@ -237,7 +237,7 @@ async function quickRaffle(action: 'start' | 'draw') {
             <span class="muted" style="font-size:12.5px;">当前在舰 {{ fleetMembers.length }} 人</span>
             <div class="row" style="gap:6px;">
               <button class="btn btn-sm btn-primary" @click="api('/api/fleet/demo', { method: 'POST', body: '{}' })">生成演示席位</button>
-              <button class="btn btn-sm" @click="router.push('/fleet')">打开 QQ 秀衣橱 →</button>
+              <button class="btn btn-sm" @click="router.push('/fleet')">打开形象装扮台 →</button>
             </div>
           </div>
           <div v-for="m in fleetMembers.slice(0, 8)" :key="m.uid_key" class="list-row">
@@ -280,6 +280,18 @@ async function quickRaffle(action: 'start' | 'draw') {
             <button class="btn btn-sm btn-primary" @click="quickRaffle('start')">发起抽奖</button>
             <button class="btn btn-sm btn-gold" @click="quickRaffle('draw')">立即开奖</button>
             <button class="btn btn-sm" @click="router.push('/interact?tab=scratch')">打开刮刮乐 →</button>
+          </div>
+        </div>
+
+        <div class="macro-bar">
+          <span class="muted" style="font-size:11.5px; font-weight:700;">演播快捷宏</span>
+          <div class="row" style="gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" @click="api('/api/fleet/demo', { method: 'POST', body: '{}' })">演示观演席</button>
+            <button class="btn btn-sm" @click="api('/api/hype/pulse', { method: 'POST', body: JSON.stringify({ weight: 40 }) })">热场脉冲</button>
+            <button class="btn btn-sm" @click="nextSong">切下一首</button>
+            <button class="btn btn-sm" @click="quickRaffle('start')">快速抽奖</button>
+            <button class="btn btn-sm" @click="api('/api/session/highlight', { method: 'POST', body: JSON.stringify({ label: '高能打点' }) })">高能打点</button>
+            <button class="btn btn-sm btn-primary" @click="router.push('/arcade')">进游乐场 →</button>
           </div>
         </div>
       </div>
@@ -381,5 +393,13 @@ async function quickRaffle(action: 'start' | 'draw') {
   border-radius: 7px;
   background: var(--surface-1);
   border: 1px solid var(--hairline);
+}
+.macro-bar {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 </style>

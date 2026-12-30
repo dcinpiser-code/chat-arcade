@@ -21,7 +21,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         r = await client.get("/api/health")
         assert r.status == 200
         j = await r.json()
-        assert j["ok"] is True and j["version"] == "13.0.0"
+        assert j["ok"] is True and j["version"] == "14.0.0"
 
         # All 13 built-in games listed & served
         r = await client.get("/api/games")
@@ -104,7 +104,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         async with client.ws_connect("/ws") as ws:
             msg = await ws.receive_json()
             assert msg["type"] == "state"
-            assert msg["data"]["version"] == "13.0.0"
+            assert msg["data"]["version"] == "14.0.0"
 
         # v7.0.0 regression guards: trigger next_song, GET CSRF blocked, privacy purge, floral mode
         r_ns = await client.post("/api/trigger/next_song")
@@ -119,23 +119,26 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         assert (await client.get("/games/_shared/audio/woodfish_real.wav")).status == 200
         assert (await client.get("/games/_shared/art/fruit_0.png")).status == 200
 
-        # v13.0.0 Fleet Lounge guard QQ-Show & danmaku outfit customization
+        # v14.0.0 Guard Lounge & danmaku outfit customization
         r_demo = await client.post("/api/fleet/demo", json={})
         assert r_demo.status == 200
         assert len((await r_demo.json())["data"]["members"]) == 4
-        await client.post("/api/simulator/emit", json={"kind": "danmaku", "data": {"uid": 9901, "uname": "白银舰长", "guard_level": 3, "text": "换装 兔耳 银发 舰长制服 奶茶"}})
+        await client.post("/api/simulator/emit", json={"kind": "danmaku", "data": {"uid": 9901, "uname": "白银舰长", "guard_level": 3, "text": "换装 船长 樱花粉 小皇冠 漂浮奶茶"}})
         snap_fleet = (await (await client.get("/api/state")).json())["data"]["fleet"]
         cap = next((m for m in snap_fleet["members"] if m["display_name"] == "白银舰长"), None)
         assert cap is not None
-        assert cap["avatar"]["hat"] == "bunny_ears"
-        assert cap["avatar"]["hair_color"] == "#DCE4F2"
-        assert cap["avatar"]["outfit"] == "captain"
-        assert cap["avatar"]["prop"] == "milktea"
+        assert cap["avatar"]["archetype"] == "commander"
+        assert cap["avatar"]["palette"] == "sakura"
+        assert cap["avatar"]["halo"] == "gold_crown"
+        assert cap["avatar"]["companion"] == "milktea_pet"
+        assert (await client.get("/games/_shared/juice.js")).status == 200
+        assert (await client.get("/games/_shared/arcade.css")).status == 200
+        assert (await client.get("/fleet_art/commander.png")).status == 200
         assert (await client.get("/games/_shared/art/teacup_open.png")).status == 200
         async with client.ws_connect("/ws/game") as gws:
             msg = await gws.receive_json()
             assert msg["type"] == "welcome"
-            assert msg["version"] == "13.0.0"
+            assert msg["version"] == "14.0.0"
             await client.put("/api/settings", json={"theme": "default"})
             tmsg = await gws.receive_json()
             assert tmsg["type"] == "theme" and tmsg["theme"] == "default"
@@ -248,7 +251,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
 
         # v12.0.0: PreFlight, ScratchCard, SwipeReview, Mascot Prop & render_tier
         r_pf = await client.get("/api/preflight")
-        assert r_pf.status == 200 and (await r_pf.json())["data"]["version"] == "13.0.0"
+        assert r_pf.status == 200 and (await r_pf.json())["data"]["version"] == "14.0.0"
 
         r_sc_start = await client.post("/api/scratch/start", json={"title": "测试刮刮乐", "prize_text": "神秘大奖"})
         assert r_sc_start.status == 200 and (await r_sc_start.json())["data"]["active"] is True
@@ -270,7 +273,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
 def test_oss_core_cleanliness_guard():
     """Ensure core OSS files contain zero hardcoded personal identifiers or room IDs."""
     root = Path(__file__).resolve().parent.parent
-    forbidden = ("星间泉", "25481267", "1688280199", "哈基泉", "恒星制梦馆", "小棉花", "织梦", "izumi")
+    forbidden = ("星间泉", "25481267", "1688280199", "哈基泉", "恒星制梦馆", "小棉花", "织梦", "izumi", "qq秀", "qq-show", "纪念碑谷")
     targets = (
         list((root / "server").rglob("*.py"))
         + list((root / "web" / "src").rglob("*.vue"))

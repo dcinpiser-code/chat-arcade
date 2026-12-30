@@ -3,235 +3,134 @@
 <head>
 <meta charset="UTF-8" />
 <title>挂机小人条 · Chat Arcade</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
-  canvas { position: fixed; left: 0; bottom: 0; width: 100vw; height: 220px; pointer-events: none; transition: opacity 0.25s; }
+  canvas { position: fixed; left: 0; bottom: 0; width: 100vw; height: 220px; pointer-events: none; }
   .hint-pill {
     position: fixed; right: 14px; top: 6px; padding: 3px 10px; border-radius: 999px;
-    background: rgba(10, 14, 26, 0.55); border: 1px solid rgba(155, 228, 255, 0.2);
-    color: rgba(219, 238, 255, 0.75); font-size: 11px; font-weight: 700; pointer-events: none;
+    background: rgba(10, 14, 26, 0.6); border: 1px solid rgba(155, 228, 255, 0.25);
+    color: rgba(219, 238, 255, 0.85); font-size: 11px; font-weight: 700; pointer-events: none;
   }
-  body.panic canvas, body.panic .hint-pill { opacity: 0; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="hint-pill">发弹幕空降 · 跳 / 坐 / 跳舞 / 贴贴 / 决斗 / 放烟花</div>
+<div class="hint-pill">发弹幕空降 · 跳 / 坐 / 跳舞 / 贴贴 / 流星 / 放烟花</div>
+<script src="/games/_shared/sfx.js"></script>
+<script src="/games/_shared/juice.js"></script>
 <script>
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-let W = 1280, H = 220;
-function resize() { W = canvas.width = window.innerWidth || 1280; H = canvas.height = 220; }
-window.addEventListener('resize', resize); resize();
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W = 1280, H = 220;
+  function resize() { W = canvas.width = window.innerWidth || 1280; H = canvas.height = 220; }
+  window.addEventListener('resize', resize); resize();
 
-let panicActive = false;
-const avatars = new Map();
-const effects = [];
-const chibiImgs = [0, 1, 2, 3].map(i => { const im = new Image(); im.src = `/games/_shared/art/chibi_${i}.png`; return im; });
+  const ARCHETYPES = ['commander', 'knight', 'virtuoso', 'nekomage', 'florist', 'traveler', 'mechanic', 'butler'];
+  const sprites = ARCHETYPES.map(id => { const im = new Image(); im.src = `/fleet_art/${id}.png`; return im; });
+  const fx = window.CA_JUICE.createJuiceFX();
+  const avatars = new Map();
+  let shootingStar = null;
 
-const PALETTES = [
-  { hair: '#60a5fa', outfit: '#2563eb' },
-  { hair: '#f472b6', outfit: '#db2777' },
-  { hair: '#a78bfa', outfit: '#7c3aed' },
-  { hair: '#34d399', outfit: '#059669' },
-  { hair: '#fbbf24', outfit: '#d97706' },
-];
-
-function getAvatar(user, guardLevel) {
-  let av = avatars.get(user);
-  if (!av) {
-    if (avatars.size >= 28) avatars.delete(avatars.keys().next().value);
-    const pal = PALETTES[Math.floor(Math.random() * PALETTES.length)];
-    av = {
-      user,
-      x: 90 + Math.random() * Math.max(200, W - 180),
-      y: 0,
-      vy: 0,
-      dir: Math.random() < 0.5 ? -1 : 1,
-      speed: 28 + Math.random() * 22,
-      pal,
-      guard: !!guardLevel,
-      pose: 'walk', // walk | sit | dance
-      poseUntil: 0,
-      targetUser: '',
-      actionMode: '', // hug | duel
-      bubble: '',
-      bubbleUntil: 0,
-      phase: Math.random() * 6,
-      earKind: Math.random() < 0.5 ? 'cat' : 'star',
-    };
-    avatars.set(user, av);
+  function getAvatar(user) {
+    let av = avatars.get(user);
+    if (!av) {
+      if (avatars.size >= 24) avatars.delete(avatars.keys().next().value);
+      av = {
+        user, x: 90 + Math.random() * Math.max(200, W - 180), y: 0, vy: 0,
+        dir: Math.random() < 0.5 ? -1 : 1, speed: 32 + Math.random() * 24,
+        spriteIdx: Math.floor(Math.random() * sprites.length),
+        pose: 'walk', poseUntil: 0, bubble: '', bubbleUntil: 0, lastGreet: 0,
+      };
+      avatars.set(user, av);
+    }
+    return av;
   }
-  return av;
-}
 
-// Seed 3 welcome avatars immediately so OBS never shows a blank void
-['路过的小猫', '摸鱼同学', '围观群众'].forEach((n, idx) => {
-  const a = getAvatar(n, idx === 0 ? 1 : 0);
-  a.demo = true;
-  if (idx === 0) {
-    a.bubble = '欢迎来到直播间 ✨';
-    a.bubbleUntil = performance.now() + 6000;
-  }
-});
+  ['路过小猫', '喝茶观众', '夜宵同好'].forEach((n, i) => {
+    const a = getAvatar(n);
+    if (i === 0) { a.bubble = '欢迎来到弹幕游乐场 ✨'; a.bubbleUntil = performance.now() + 6000; }
+  });
 
-function findNearestOther(av) {
-  let best = null, bestD = 99999;
-  for (const other of avatars.values()) {
-    if (other === av) continue;
-    const d = Math.abs(other.x - av.x);
-    if (d < bestD) { bestD = d; best = other; }
-  }
-  return best;
-}
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    ctx.clearRect(0, 0, W, H);
+    const groundY = H - 26;
 
-let lastT = performance.now();
-function loop(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-  ctx.clearRect(0, 0, W, H);
-  const groundY = H - 24;
+    if (shootingStar) {
+      shootingStar.x += 540 * dt; shootingStar.y += 120 * dt;
+      ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(shootingStar.x, shootingStar.y); ctx.lineTo(shootingStar.x - 42, shootingStar.y - 10); ctx.stroke();
+      if (shootingStar.x > W + 60) shootingStar = null;
+    }
 
-  // Soft starlight walkway
-  const wg = ctx.createLinearGradient(0, groundY - 4, 0, H);
-  wg.addColorStop(0, 'rgba(92, 200, 255, 0.14)');
-  wg.addColorStop(1, 'rgba(10, 14, 26, 0.35)');
-  ctx.fillStyle = wg;
-  ctx.fillRect(0, groundY - 2, W, 26);
-
-  for (const av of avatars.values()) {
-    if (av.pose !== 'walk' && now > av.poseUntil) av.pose = 'walk';
-    if (av.actionMode && av.targetUser && avatars.has(av.targetUser)) {
-      const tgt = avatars.get(av.targetUser);
-      const dx = tgt.x - av.x;
-      av.dir = dx >= 0 ? 1 : -1;
-      av.x += av.dir * av.speed * 1.9 * dt;
-      if (Math.abs(dx) < 34) {
-        if (av.actionMode === 'hug') {
-          av.vy = -180; tgt.vy = -180;
-          effects.push({ x: (av.x + tgt.x) / 2, y: groundY - 64, text: '💖贴贴!', life: 1.2 });
-        } else if (av.actionMode === 'duel') {
-          av.vy = -210; tgt.vy = -210;
-          const win = Math.random() < 0.5 ? av : tgt;
-          win.bubble = '🏆 我赢啦！'; win.bubbleUntil = now + 3500;
-          effects.push({ x: (av.x + tgt.x) / 2, y: groundY - 64, text: '💥⚔️', life: 1.2 });
+    const list = [...avatars.values()];
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        if (Math.abs(list[i].x - list[j].x) < 42 && now - list[i].lastGreet > 6000) {
+          list[i].lastGreet = now;
+          fx.floatText((list[i].x + list[j].x) / 2, groundY - 82, '♥', '#f472b6', 1.1);
         }
-        av.actionMode = ''; av.targetUser = '';
       }
-    } else if (av.pose === 'walk') {
-      av.x += av.dir * av.speed * dt;
-      if (av.x < 40) { av.x = 40; av.dir = 1; }
-      if (av.x > W - 40) { av.x = W - 40; av.dir = -1; }
     }
 
-    if (av.y < 0 || av.vy !== 0) {
-      av.vy += 640 * dt; av.y += av.vy * dt;
-      if (av.y >= 0) { av.y = 0; av.vy = 0; }
-    }
+    for (const av of list) {
+      if (av.pose !== 'walk' && now > av.poseUntil) av.pose = 'walk';
+      if (av.pose === 'walk' && !shootingStar) {
+        av.x += av.dir * av.speed * dt;
+        if (av.x < 50) { av.x = 50; av.dir = 1; }
+        if (av.x > W - 50) { av.x = W - 50; av.dir = -1; }
+      }
+      if (av.y < 0 || av.vy !== 0) {
+        av.vy += 520 * dt; av.y += av.vy * dt;
+        if (av.y >= 0) { av.y = 0; av.vy = 0; }
+      }
 
-    const bob = av.pose === 'dance' ? Math.abs(Math.sin(now * 0.012 + av.phase)) * 10 : av.pose === 'sit' ? -4 : Math.abs(Math.sin(now * 0.006 + av.phase)) * 3.5;
-    const cy = groundY + av.y - bob;
-
-    // Shadow
-    ctx.beginPath(); ctx.ellipse(av.x, groundY + 3, 18, 5, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fill();
-
-    const spriteIdx = Math.abs(av.user.charCodeAt(0) || 0) % chibiImgs.length;
-    const sp = chibiImgs[spriteIdx];
-    if (sp && sp.complete && sp.naturalWidth > 0) {
+      const hop = av.pose === 'walk' ? -Math.abs(Math.sin(now * 0.008)) * 6 : av.pose === 'dance' ? -Math.abs(Math.sin(now * 0.012)) * 10 : 0;
+      const im = sprites[av.spriteIdx];
       ctx.save();
-      ctx.translate(av.x, cy - 28);
+      ctx.translate(av.x, groundY + av.y + hop);
       ctx.scale(av.dir, 1);
-      ctx.rotate(av.pose === 'walk' ? Math.sin(now * 0.01 + av.phase) * 0.06 : 0);
-      ctx.drawImage(sp, -28, -28, 56, 56);
+      if (im.complete && im.naturalWidth > 0) ctx.drawImage(im, -42, -84, 84, 84);
       ctx.restore();
-    } else {
-      ctx.beginPath(); ctx.roundRect(av.x - 11, cy - 26, 22, 19, 8);
-      ctx.fillStyle = av.pal.outfit; ctx.fill();
-      ctx.beginPath(); ctx.arc(av.x, cy - 36, 12.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff5eb'; ctx.fill();
+
+      ctx.fillStyle = 'rgba(13,14,18,0.85)';
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(av.user, av.x, groundY + 14);
+      if (av.bubble && now < av.bubbleUntil) {
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(av.bubble, av.x, groundY - 90 + hop);
+      }
     }
-
-    if (av.guard) {
-      ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('👑', av.x, cy - 58);
-    }
-
-    // Nameplate
-    ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(10, 14, 26, 0.9)';
-    ctx.strokeText(av.user.slice(0, 8), av.x, groundY + 17);
-    ctx.fillStyle = av.guard ? '#fde68a' : '#f1f5f9';
-    ctx.fillText(av.user.slice(0, 8), av.x, groundY + 17);
-
-    // Speech bubble
-    if (!panicActive && av.bubble && now < av.bubbleUntil) {
-      const txt = av.bubble.slice(0, 14);
-      const bw = Math.max(52, txt.length * 12 + 18);
-      ctx.fillStyle = 'rgba(10, 14, 26, 0.88)';
-      ctx.strokeStyle = 'rgba(155, 228, 255, 0.5)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(av.x - bw / 2, cy - 78, bw, 22, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f8fafc'; ctx.font = '11.5px sans-serif';
-      ctx.fillText(txt, av.x, cy - 63);
-    }
-  }
-
-  for (let i = effects.length - 1; i >= 0; i--) {
-    const ef = effects[i]; ef.life -= dt * 0.8; ef.y -= dt * 24;
-    if (ef.life <= 0) { effects.splice(i, 1); continue; }
-    ctx.globalAlpha = Math.min(1, ef.life); ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#fde68a';
-    ctx.fillText(ef.text, ef.x, ef.y); ctx.globalAlpha = 1;
+    fx.draw(ctx, dt);
+    requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
 
-let retryMs = 1500;
-function connectWs() {
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
-  ws.onopen = () => { retryMs = 1500; };
-  ws.onclose = () => { setTimeout(connectWs, retryMs); retryMs = Math.min(5000, retryMs + 1000); };
-  ws.onmessage = (e) => {
-    try {
-      const msg = JSON.parse(e.data);
-      if (msg.type === 'welcome' || msg.type === 'theme') {
-        panicActive = !!msg.panic_active;
-        document.body.classList.toggle('panic', panicActive);
-      } else if (msg.type === 'panic_clear') {
-        panicActive = !!msg.panic_active;
-        document.body.classList.toggle('panic', panicActive);
-      } else if (msg.type === 'event' && msg.data?.type === 'danmaku') {
-        for (const [k, v] of avatars.entries()) {
-          if (v.demo) avatars.delete(k);
+  function connectWs() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
+    ws.onclose = () => setTimeout(connectWs, 2000);
+    ws.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'panic') document.body.classList.toggle('panic', Boolean(msg.active));
+        else if (msg.type === 'live_event' && msg.data?.type === 'danmaku') {
+          const user = msg.data.user?.display_name || '观众';
+          const txt = (msg.data.payload?.text || '').trim();
+          const av = getAvatar(user);
+          if (txt === '跳') av.vy = -220;
+          else if (txt === '跳舞') { av.pose = 'dance'; av.poseUntil = performance.now() + 5000; }
+          else if (txt === '放烟花') fx.burst(av.x, H - 110, 22, ['#fde68a', '#5cc8ff', '#f472b6']);
+          else if (txt === '流星') shootingStar = { x: 20, y: 24 };
+          else { av.bubble = txt.slice(0, 16); av.bubbleUntil = performance.now() + 4500; }
         }
-        const txt = (msg.data.payload?.text || '').trim();
-        const user = msg.data.user?.display_name || '小伙伴';
-        const av = getAvatar(user, msg.data.user?.guard_level);
-        const now = performance.now();
-        if (txt === '跳' || txt === 'jump') av.vy = -260;
-        else if (txt === '坐' || txt === '摸鱼') { av.pose = 'sit'; av.poseUntil = now + 8000; }
-        else if (txt === '跳舞' || txt === '打call') { av.pose = 'dance'; av.poseUntil = now + 6000; }
-        else if (txt === '贴贴') {
-          const other = findNearestOther(av);
-          if (other) { av.actionMode = 'hug'; av.targetUser = other.user; }
-          else effects.push({ x: av.x, y: H - 70, text: '💖', life: 1.0 });
-        } else if (txt === '决斗' || txt === 'pk') {
-          const other = findNearestOther(av);
-          if (other) { av.actionMode = 'duel'; av.targetUser = other.user; }
-          else { av.vy = -160; effects.push({ x: av.x, y: H - 70, text: '⚔️', life: 1.0 }); }
-        } else if (txt === '放烟花' || txt === '烟花') {
-          effects.push({ x: av.x, y: H - 80, text: '🎆✨🎇', life: 1.4 });
-        } else {
-          av.bubble = txt; av.bubbleUntil = now + 4500;
-        }
-      }
-    } catch {}
-  };
-}
-connectWs();
+      } catch (_) {}
+    };
+  }
+  connectWs();
+})();
 </script>
 </body>
 </html>

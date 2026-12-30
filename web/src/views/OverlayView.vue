@@ -9,7 +9,7 @@ import FluidAuroraBg from '../components/FluidAuroraBg.vue'
 import ScratchCardStage from '../components/ScratchCardStage.vue'
 import SwipeReviewStage from '../components/SwipeReviewStage.vue'
 import SpinWheelStage from '../components/SpinWheelStage.vue'
-import FleetLoungeStage from '../components/FleetLoungeStage.vue'
+import FleetGameStage from '../components/FleetGameStage.vue'
 import { beatState, ensureBeatLoop } from '../vfx/audioBeat'
 import {
   chatFeed,
@@ -442,15 +442,15 @@ onUnmounted(() => {
 
   <!-- Fleet Lounge Stage (/overlay/fleet) -->
   <div v-else-if="mode === 'fleet'" class="overlay-root" :class="{ 'preview-studio-bg': isPreviewBg }" :style="realmStyle">
-    <div v-if="isPreviewBg" class="preview-live-badge">LIVE · 大航海专属 QQ 秀席位</div>
-    <FleetLoungeStage :fleet="state.fleet" :preview-bg="isPreviewBg" />
+    <div v-if="isPreviewBg" class="preview-live-badge">LIVE · 大航海观众席</div>
+    <FleetGameStage :fleet="state.fleet" :preview-bg="isPreviewBg" :concert-mode="Boolean(state.songs?.current_song)" />
   </div>
 
   <!-- Archived 3D VRM Mascot Notice (/overlay/mascot) -->
   <div v-else-if="mode === 'mascot'" class="overlay-root" :class="{ 'preview-studio-bg': isPreviewBg }" :style="realmStyle">
     <div class="ov-card" style="max-width:460px;text-align:center;">
-      <div class="ov-pill" style="margin-bottom:8px;">已升级为大航海舰长席位</div>
-      <div class="ov-sub">请使用全新底部专属 QQ 秀席位独立源：<code>/overlay/fleet</code></div>
+      <div class="ov-pill" style="margin-bottom:8px;">已升级为大航海观众席</div>
+      <div class="ov-sub">请使用全新底部专属观演席独立源：<code>/overlay/fleet</code></div>
     </div>
   </div>
 
@@ -627,7 +627,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Fleet Lounge inside Main Overlay -->
-      <FleetLoungeStage v-else-if="effectiveView === 'fleet'" :fleet="state.fleet" :preview-bg="isPreviewBg" />
+      <FleetGameStage v-else-if="effectiveView === 'fleet'" :fleet="state.fleet" :preview-bg="isPreviewBg" :concert-mode="Boolean(state.songs?.current_song)" />
 
       <!-- Celebration Stage inside Main Overlay -->
       <CelebrationStage

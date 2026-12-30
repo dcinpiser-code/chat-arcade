@@ -1,7 +1,7 @@
 {
   "id": "floral",
   "name": "一起拼花框",
-  "version": "4.6.0",
+  "version": "14.0.0",
   "author": "Chat Arcade",
   "description": "全员共创永生花画框！发「插花 / 蓝花 / 粉花 / 挂愿望」在相框中种花，支持图片转底稿、封框亮灯与高清导出。",
   "entry": "index.html",

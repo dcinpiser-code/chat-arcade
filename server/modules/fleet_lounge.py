@@ -1,4 +1,4 @@
-"""Fleet Lounge (大航海专属 QQ 秀席位): Guard Presence & Customizable 2D Paper-Doll Avatars."""
+"""Guard Lounge (大航海观众席): Guard Presence & Animated Chibi Stage."""
 
 from __future__ import annotations
 
@@ -13,79 +13,59 @@ from typing import Any
 from ..core.models import LiveEvent
 
 CATALOG: dict[str, list[dict[str, str]]] = {
-    "hairs": [
-        {"id": "short", "label": "短发", "kw": "短发"},
-        {"id": "long", "label": "长直", "kw": "长直 长发"},
-        {"id": "twintail", "label": "双马尾", "kw": "双马尾 马尾"},
-        {"id": "curly", "label": "卷发", "kw": "卷发"},
-        {"id": "wolf", "label": "狼尾", "kw": "狼尾"},
-        {"id": "bun", "label": "丸子头", "kw": "丸子头 丸子"},
-        {"id": "ahoge", "label": "呆毛", "kw": "呆毛"},
-        {"id": "sidetail", "label": "侧马尾", "kw": "侧马尾"},
+    "archetypes": [
+        {"id": "commander", "label": "船长", "kw": "船长 舰长 指挥官 制服 敬礼"},
+        {"id": "knight", "label": "小骑士", "kw": "骑士 小骑士 披风 圣骑"},
+        {"id": "virtuoso", "label": "耳机乐手", "kw": "乐手 耳机 歌手 音乐"},
+        {"id": "nekomage", "label": "猫耳兜帽", "kw": "猫猫 猫耳 猫娘 兜帽 软萌"},
+        {"id": "florist", "label": "花艺少女", "kw": "花艺 和服 樱花 浴衣"},
+        {"id": "traveler", "label": "围巾旅人", "kw": "旅人 围巾 贝雷帽 冬日"},
+        {"id": "mechanic", "label": "兔耳工匠", "kw": "兔匠 兔耳 机械兔 护目镜 工匠"},
+        {"id": "butler", "label": "红茶执事", "kw": "执事 红茶 西装 管家"},
     ],
-    "hair_colors": [
-        {"id": "#1E2028", "label": "曜石黑", "kw": "黑发 曜石黑 黑色"},
-        {"id": "#DCE4F2", "label": "星河银", "kw": "银发 星河银 银色"},
-        {"id": "#F3D08B", "label": "香槟金", "kw": "金发 香槟金 金色"},
-        {"id": "#F4A7C3", "label": "樱花粉", "kw": "粉发 樱花粉 粉色"},
-        {"id": "#7CD4FD", "label": "冰川蓝", "kw": "蓝发 冰川蓝 蓝色 水色"},
-        {"id": "#B794F6", "label": "薰衣草紫", "kw": "紫发 薰衣草紫 紫色"},
-        {"id": "#EF6B73", "label": "绯红", "kw": "红发 绯红 红色"},
-        {"id": "#6EE7B7", "label": "薄荷绿", "kw": "绿发 薄荷绿 绿色"},
-        {"id": "#A6754B", "label": "焦糖棕", "kw": "棕发 焦糖棕 棕色"},
-        {"id": "#F8FAFC", "label": "纯白", "kw": "白发 纯白 白色"},
+    "palettes": [
+        {"id": "original", "label": "原色", "swatch": "#38BDF8", "kw": "原色 默认 经典"},
+        {"id": "dawn_gold", "label": "暖阳金", "swatch": "#F59E0B", "kw": "暖阳金 晨曦金 金色 暖金"},
+        {"id": "glacier", "label": "晴空蓝", "swatch": "#60A5FA", "kw": "晴空蓝 冰川蓝 蓝色 天蓝 水色"},
+        {"id": "sakura", "label": "樱花粉", "swatch": "#F472B6", "kw": "樱花粉 粉色 粉红"},
+        {"id": "midnight", "label": "浅紫藤", "swatch": "#A78BFA", "kw": "浅紫藤 幻夜紫 紫色 薰衣草"},
+        {"id": "mint", "label": "薄荷青", "swatch": "#34D399", "kw": "薄荷青 薄荷 绿色 翡翠"},
+        {"id": "crimson", "label": "莓果红", "swatch": "#FB7185", "kw": "莓果红 绯红 红色"},
+        {"id": "obsidian", "label": "炭灰金", "swatch": "#94A3B8", "kw": "炭灰金 曜石 黑色 暗黑"},
     ],
-    "outfits": [
-        {"id": "captain", "label": "舰长制服", "kw": "舰长制服 制服 舰长"},
-        {"id": "hoodie", "label": "星空卫衣", "kw": "星空卫衣 卫衣"},
-        {"id": "suit", "label": "燕尾礼服", "kw": "燕尾礼服 礼服 西装"},
-        {"id": "pajama", "label": "软萌睡衣", "kw": "软萌睡衣 睡衣"},
-        {"id": "techwear", "label": "机能夹克", "kw": "机能夹克 机能 夹克"},
-        {"id": "sailor", "label": "水手服", "kw": "水手服"},
-        {"id": "hanfu", "label": "国风汉服", "kw": "国风汉服 汉服"},
-        {"id": "mage", "label": "星象魔法袍", "kw": "魔法袍 法袍"},
+    "halos": [
+        {"id": "none", "label": "无装饰", "kw": "无装饰 无光环 摘掉光环"},
+        {"id": "gold_crown", "label": "小皇冠", "kw": "小皇冠 皇冠 星冠 黄金星冠"},
+        {"id": "aqua_halo", "label": "水光环", "kw": "水光环 光环 天使环 冰晶"},
+        {"id": "crimson_wings", "label": "小翅膀", "kw": "小翅膀 翅膀 恶魔翼"},
+        {"id": "astrolabe", "label": "几何光轮", "kw": "几何光轮 罗盘 星象 法阵"},
+        {"id": "music_ring", "label": "漂浮音符", "kw": "漂浮音符 音符 音符环 音乐"},
+        {"id": "aurora_stars", "label": "双小星", "kw": "双小星 双星 极光 星星"},
+        {"id": "snow_crest", "label": "小雪花", "kw": "小雪花 雪花 雪冠 冬日"},
     ],
-    "hats": [
-        {"id": "none", "label": "无", "kw": "无头饰 摘掉"},
-        {"id": "cat_ears", "label": "猫耳", "kw": "猫耳 猫猫"},
-        {"id": "bunny_ears", "label": "兔耳", "kw": "兔耳 兔子"},
-        {"id": "mecha_bunny", "label": "机械兔耳", "kw": "机械兔耳 机械兔"},
-        {"id": "crown", "label": "皇冠", "kw": "皇冠"},
-        {"id": "captain_hat", "label": "舰长帽", "kw": "舰长帽"},
-        {"id": "halo", "label": "光环", "kw": "光环 天使环"},
-        {"id": "headphones", "label": "降噪耳机", "kw": "耳机 降噪耳机"},
-        {"id": "ribbon", "label": "蝴蝶结", "kw": "蝴蝶结"},
-        {"id": "devil_horns", "label": "小恶魔角", "kw": "恶魔角 小恶魔角"},
-    ],
-    "exprs": [
-        {"id": "smile", "label": "微笑", "kw": "微笑"},
-        {"id": "star", "label": "星星眼", "kw": "星星眼"},
-        {"id": "cool", "label": "墨镜", "kw": "墨镜 酷"},
-        {"id": "shy", "label": "害羞", "kw": "害羞 脸红"},
-        {"id": "happy", "label": "眯眼笑", "kw": "眯眼笑 开心"},
-        {"id": "wow", "label": "惊讶", "kw": "惊讶"},
-        {"id": "sleepy", "label": "困困", "kw": "困困 睡觉"},
-        {"id": "smug", "label": "傲娇", "kw": "傲娇"},
-    ],
-    "props": [
-        {"id": "lightstick", "label": "荧光棒", "kw": "荧光棒 应援棒"},
-        {"id": "milktea", "label": "奶茶", "kw": "奶茶"},
-        {"id": "mic", "label": "麦克风", "kw": "麦克风 话筒"},
-        {"id": "wand", "label": "星星魔杖", "kw": "魔杖 星星魔杖"},
-        {"id": "cat_plush", "label": "小猫玩偶", "kw": "小猫玩偶 玩偶"},
-        {"id": "gamepad", "label": "游戏手柄", "kw": "手柄 游戏手柄"},
-        {"id": "coffee", "label": "咖啡", "kw": "咖啡"},
-        {"id": "sign", "label": "应援牌", "kw": "应援牌"},
+    "companions": [
+        {"id": "none", "label": "无挂件", "kw": "无挂件 无伴宠 摘掉伴宠"},
+        {"id": "star_spirit", "label": "发光小球", "kw": "发光小球 星灵 浮游 精灵"},
+        {"id": "lightsticks", "label": "应援双棒", "kw": "荧光棒 应援棒 双棒"},
+        {"id": "milktea_pet", "label": "漂浮奶茶", "kw": "奶茶 漂浮奶茶"},
+        {"id": "note_bubble", "label": "音符泡泡", "kw": "泡泡 音符泡泡"},
+        {"id": "paper_crane", "label": "千纸鹤", "kw": "纸鹤 千纸鹤"},
     ],
     "actions": [
-        {"id": "wave", "label": "挥手", "kw": "挥手"},
-        {"id": "dance", "label": "跳舞", "kw": "跳舞"},
-        {"id": "spin", "label": "转圈", "kw": "转圈"},
-        {"id": "heart", "label": "比心", "kw": "比心"},
-        {"id": "cheer", "label": "应援", "kw": "应援"},
-        {"id": "sleep", "label": "睡觉", "kw": "睡觉 晚安"},
+        {"id": "wave", "label": "挥手", "kw": "挥手 打招呼"},
+        {"id": "dance", "label": "跳舞", "kw": "跳舞 蹦迪"},
+        {"id": "cheer", "label": "应援", "kw": "应援 打call"},
+        {"id": "firework", "label": "放烟花", "kw": "烟花 放烟花 庆祝"},
+        {"id": "toast", "label": "干杯", "kw": "干杯 喝茶"},
+        {"id": "dash", "label": "冲刺", "kw": "冲刺 跑"},
+        {"id": "rest", "label": "休息", "kw": "休息 睡觉 晚安"},
     ],
 }
+
+_VALID_ARCHETYPES = {x["id"] for x in CATALOG["archetypes"]}
+_VALID_PALETTES = {x["id"] for x in CATALOG["palettes"]}
+_VALID_HALOS = {x["id"] for x in CATALOG["halos"]}
+_VALID_COMPANIONS = {x["id"] for x in CATALOG["companions"]}
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "enabled": True,
@@ -95,50 +75,61 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "max_visible": 12,
     "idle_timeout_min": 20,
     "show_bubbles": True,
-    "stage_height": 185,
+    "stage_height": 210,
 }
 
 
 def _default_avatar(uid_key: str, guard_level: int | None) -> dict[str, str]:
     h = int(hashlib.sha256(uid_key.encode("utf-8")).hexdigest()[:12], 16)
-    hairs = [x["id"] for x in CATALOG["hairs"]]
-    colors = [x["id"] for x in CATALOG["hair_colors"]]
-    outfits = [x["id"] for x in CATALOG["outfits"]]
-    hats = [x["id"] for x in CATALOG["hats"]]
-    exprs = [x["id"] for x in CATALOG["exprs"]]
-    props = [x["id"] for x in CATALOG["props"]]
+    archetypes = [x["id"] for x in CATALOG["archetypes"]]
+    palettes = [x["id"] for x in CATALOG["palettes"]]
+    halos = [x["id"] for x in CATALOG["halos"] if x["id"] != "none"]
+    companions = [x["id"] for x in CATALOG["companions"] if x["id"] != "none"]
 
-    hat = hats[h % len(hats)]
-    outfit = outfits[(h >> 4) % len(outfits)]
-    prop = props[(h >> 8) % len(props)]
+    archetype = archetypes[h % len(archetypes)]
+    palette = palettes[(h >> 3) % len(palettes)]
+    halo = "none"
+    companion = companions[(h >> 6) % len(companions)]
+
     if guard_level == 1:
-        hat = "crown"
-        outfit = "suit"
+        archetype = "commander" if (h % 2 == 0) else "knight"
+        halo = "gold_crown"
+        companion = "star_spirit"
     elif guard_level == 2:
-        hat = "captain_hat" if (h % 2 == 0) else "halo"
-        outfit = "captain"
+        halo = "astrolabe" if (h % 2 == 0) else "aurora_stars"
+        companion = "lightsticks"
     elif guard_level == 3:
-        outfit = "captain" if (h % 3 == 0) else outfit
-        prop = "lightstick" if (h % 2 == 0) else prop
+        halo = halos[(h >> 9) % len(halos)] if (h % 2 == 0) else "aqua_halo"
 
     return {
-        "hair": hairs[(h >> 2) % len(hairs)],
-        "hair_color": colors[(h >> 6) % len(colors)],
-        "outfit": outfit,
-        "hat": hat,
-        "expr": exprs[(h >> 10) % len(exprs)],
-        "prop": prop,
+        "archetype": archetype,
+        "palette": palette,
+        "halo": halo,
+        "companion": companion,
     }
+
+
+def _normalize_avatar(raw: dict[str, Any] | None, uid_key: str, guard_level: int | None) -> dict[str, str]:
+    base = _default_avatar(uid_key, guard_level)
+    if not isinstance(raw, dict):
+        return base
+    if raw.get("archetype") in _VALID_ARCHETYPES:
+        base["archetype"] = str(raw["archetype"])
+    if raw.get("palette") in _VALID_PALETTES:
+        base["palette"] = str(raw["palette"])
+    if raw.get("halo") in _VALID_HALOS:
+        base["halo"] = str(raw["halo"])
+    if raw.get("companion") in _VALID_COMPANIONS:
+        base["companion"] = str(raw["companion"])
+    return base
 
 
 def _random_avatar() -> dict[str, str]:
     return {
-        "hair": random.choice(CATALOG["hairs"])["id"],
-        "hair_color": random.choice(CATALOG["hair_colors"])["id"],
-        "outfit": random.choice(CATALOG["outfits"])["id"],
-        "hat": random.choice(CATALOG["hats"])["id"],
-        "expr": random.choice(CATALOG["exprs"])["id"],
-        "prop": random.choice(CATALOG["props"])["id"],
+        "archetype": random.choice(CATALOG["archetypes"])["id"],
+        "palette": random.choice(CATALOG["palettes"])["id"],
+        "halo": random.choice(CATALOG["halos"])["id"],
+        "companion": random.choice(CATALOG["companions"])["id"],
     }
 
 
@@ -159,14 +150,20 @@ class FleetLoungeModule:
             if isinstance(raw.get("config"), dict):
                 self.config.update(raw["config"])
             if isinstance(raw.get("profiles"), dict):
-                self.profiles = raw["profiles"]
+                for ukey, prof in raw["profiles"].items():
+                    if isinstance(prof, dict):
+                        prof["avatar"] = _normalize_avatar(prof.get("avatar"), ukey, prof.get("guard_level"))
+                        self.profiles[ukey] = prof
         except Exception:
             pass
 
     def _save(self) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self._path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"config": self.config, "profiles": self.profiles}, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.write_text(
+            json.dumps({"config": self.config, "profiles": self.profiles}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
         tmp.replace(self._path)
 
     def update_roster(self, entries: list[dict[str, Any]]) -> None:
@@ -196,7 +193,15 @@ class FleetLoungeModule:
             return int(medal_level or 0) >= int(self.config.get("min_medal_level", 10))
         return False
 
-    def _ensure_profile(self, ukey: str, display_name: str, guard_level: int | None, medal_name: str | None, medal_level: int | None, avatar_url: str | None) -> dict[str, Any]:
+    def _ensure_profile(
+        self,
+        ukey: str,
+        display_name: str,
+        guard_level: int | None,
+        medal_name: str | None,
+        medal_level: int | None,
+        avatar_url: str | None,
+    ) -> dict[str, Any]:
         prof = self.profiles.get(ukey)
         if not prof:
             prof = {
@@ -221,18 +226,17 @@ class FleetLoungeModule:
                 prof["medal_level"] = int(medal_level)
             if avatar_url:
                 prof["avatar_url"] = avatar_url
+            prof["avatar"] = _normalize_avatar(prof.get("avatar"), ukey, prof.get("guard_level"))
         return prof
 
     def _match_outfit_tokens(self, text: str, avatar: dict[str, str]) -> bool:
         changed = False
         low = text.casefold()
         slot_map = [
-            ("hairs", "hair"),
-            ("hair_colors", "hair_color"),
-            ("outfits", "outfit"),
-            ("hats", "hat"),
-            ("exprs", "expr"),
-            ("props", "prop"),
+            ("archetypes", "archetype"),
+            ("palettes", "palette"),
+            ("halos", "halo"),
+            ("companions", "companion"),
         ]
         for cat_key, slot_key in slot_map:
             for item in CATALOG[cat_key]:
@@ -242,6 +246,17 @@ class FleetLoungeModule:
                     changed = True
                     break
         return changed
+
+    def _find_hug_target(self, self_ukey: str, query: str) -> tuple[str, str] | None:
+        others = [(k, self.profiles[k]["display_name"]) for k in self.present if k != self_ukey and k in self.profiles]
+        if not others:
+            return None
+        q = query.strip().casefold()
+        if q:
+            for k, name in others:
+                if q in name.casefold():
+                    return k, name
+        return random.choice(others)
 
     def handle_event(self, event: LiveEvent) -> tuple[bool, dict[str, Any] | None]:
         if not self.config.get("enabled", True):
@@ -271,6 +286,7 @@ class FleetLoungeModule:
             "speaking_until": 0.0,
             "action": "",
             "action_until": 0.0,
+            "target_uid": "",
         }
         pres["last_seen"] = now
         self.present[ukey] = pres
@@ -282,28 +298,37 @@ class FleetLoungeModule:
                 "data": {"uid_key": ukey, "display_name": prof["display_name"], "guard_level": prof.get("guard_level")},
             }
             if event.type == "guard":
-                pres["action"] = "cheer"
+                pres["action"] = "firework"
                 pres["action_until"] = now + 6.5
-                pres["bubble_text"] = "荣登大航海席位 ✨"
+                pres["bubble_text"] = "欢迎入座大航海观众席 ✨"
                 pres["bubble_until"] = now + 6.5
 
         if event.type == "danmaku":
             txt = (event.payload.text or "").strip()
             if txt in ("换装 随机", "随机换装"):
                 prof["avatar"] = _random_avatar()
-                pres["action"] = "spin"
-                pres["action_until"] = now + 4.0
-                pres["bubble_text"] = "换了一套新造型 ✨"
+                pres["action"] = "firework"
+                pres["action_until"] = now + 4.5
+                pres["bubble_text"] = "换好了新造型 ✨"
                 pres["bubble_until"] = now + 6.0
                 self._save()
                 return True, fx
-            if txt.startswith(("换装 ", "发色 ", "发型 ", "服装 ", "头饰 ", "表情 ", "道具 ")):
+            if txt.startswith(("换装 ", "形象 ", "配色 ", "光环 ", "伴宠 ")):
                 if self._match_outfit_tokens(txt, prof["avatar"]):
-                    pres["action"] = "spin"
-                    pres["action_until"] = now + 4.0
-                    pres["bubble_text"] = "换装成功 ✨"
+                    pres["action"] = "cheer"
+                    pres["action_until"] = now + 4.5
+                    pres["bubble_text"] = "换装完成 ✨"
                     pres["bubble_until"] = now + 6.0
                     self._save()
+                    return True, fx
+            if txt == "贴贴" or txt.startswith("贴贴 "):
+                target = self._find_hug_target(ukey, txt[2:])
+                if target:
+                    pres["action"] = "hug"
+                    pres["target_uid"] = target[0]
+                    pres["action_until"] = now + 6.5
+                    pres["bubble_text"] = f"向 {target[1]} 飞奔贴贴 ♡"
+                    pres["bubble_until"] = now + 6.5
                     return True, fx
             if txt.startswith("动作 "):
                 act_q = txt[3:].strip().casefold()
@@ -318,7 +343,7 @@ class FleetLoungeModule:
                 pres["speaking_until"] = now + 2.6
 
         elif event.type in ("gift", "super_chat"):
-            pres["action"] = "cheer"
+            pres["action"] = "firework"
             pres["action_until"] = now + 6.5
             gname = event.payload.gift_name or "SC"
             pres["bubble_text"] = f"送出 {gname} ✨"[:42]
@@ -343,7 +368,7 @@ class FleetLoungeModule:
         if "show_bubbles" in patch:
             self.config["show_bubbles"] = bool(patch["show_bubbles"])
         if "stage_height" in patch:
-            self.config["stage_height"] = max(130, min(240, int(patch["stage_height"])))
+            self.config["stage_height"] = max(150, min(260, int(patch["stage_height"])))
         self._save()
         return self.get_state()
 
@@ -354,20 +379,19 @@ class FleetLoungeModule:
         if "custom_title" in patch:
             prof["custom_title"] = str(patch["custom_title"] or "")[:16]
         if isinstance(patch.get("avatar"), dict):
-            av = prof["avatar"]
-            for k in ("hair", "hair_color", "outfit", "hat", "expr", "prop"):
-                if k in patch["avatar"]:
-                    av[k] = str(patch["avatar"][k])
+            prof["avatar"] = _normalize_avatar(patch["avatar"], uid_key, prof.get("guard_level"))
         self._save()
         return self.get_state()
 
-    def trigger_action(self, uid_key: str, action: str, bubble: str = "") -> dict[str, Any]:
+    def trigger_action(self, uid_key: str, action: str, bubble: str = "", target_uid: str = "") -> dict[str, Any]:
         pres = self.present.get(uid_key)
         if pres:
             now = time.time()
             if action:
                 pres["action"] = str(action)
-                pres["action_until"] = now + 5.5
+                pres["action_until"] = now + 6.0
+            if target_uid:
+                pres["target_uid"] = str(target_uid)
             if bubble:
                 pres["bubble_text"] = str(bubble)[:42]
                 pres["bubble_until"] = now + 6.0
@@ -377,14 +401,14 @@ class FleetLoungeModule:
     def demo_spawn(self) -> dict[str, Any]:
         now = time.time()
         demos = [
-            ("demo-gov-1", "星海总督大人", 1, "星芒", 28, "总督降临", "今晚歌回太好听了！✨", "cheer",
-             {"hair": "long", "hair_color": "#F3D08B", "outfit": "suit", "hat": "crown", "expr": "star", "prop": "wand"}),
-            ("demo-adm-2", "银翼提督", 2, "星芒", 24, "提督护航", "打 call 打 call！", "dance",
-             {"hair": "wolf", "hair_color": "#DCE4F2", "outfit": "captain", "hat": "captain_hat", "expr": "cool", "prop": "lightstick"}),
-            ("demo-cap-3", "软绵舰长酱", 3, "星芒", 19, "", "刚换了机械兔耳和奶茶 ~", "wave",
-             {"hair": "twintail", "hair_color": "#F4A7C3", "outfit": "sailor", "hat": "mecha_bunny", "expr": "happy", "prop": "milktea"}),
-            ("demo-cap-4", "深夜听歌猫", 3, "星芒", 15, "", "晚安好梦 🌙", "heart",
-             {"hair": "short", "hair_color": "#7CD4FD", "outfit": "hoodie", "hat": "headphones", "expr": "smile", "prop": "coffee"}),
+            ("demo-gov-1", "阿海同学", 1, "星芒", 28, "头号老粉", "今晚歌回太好听了！✨", "firework",
+             {"archetype": "commander", "palette": "original", "halo": "gold_crown", "companion": "star_spirit"}),
+            ("demo-adm-2", "银翼小号", 2, "星芒", 24, "打call担当", "打 call 打 call！", "dance",
+             {"archetype": "virtuoso", "palette": "glacier", "halo": "music_ring", "companion": "lightsticks"}),
+            ("demo-cap-3", "绵绵今天摸鱼吗", 3, "星芒", 19, "", "刚换了樱花粉和漂浮奶茶 ~", "cheer",
+             {"archetype": "nekomage", "palette": "sakura", "halo": "aurora_stars", "companion": "milktea_pet"}),
+            ("demo-cap-4", "夜宵点什么好", 3, "星芒", 15, "", "晚安好梦 🌙", "wave",
+             {"archetype": "florist", "palette": "original", "halo": "snow_crest", "companion": "paper_crane"}),
         ]
         for ukey, name, gl, mname, mlvl, ctitle, bubble, act, av in demos:
             prof = self._ensure_profile(ukey, name, gl, mname, mlvl, "")
@@ -399,6 +423,7 @@ class FleetLoungeModule:
                 "speaking_until": now + 3.0,
                 "action": act,
                 "action_until": now + 10.0,
+                "target_uid": "",
             }
         self._save()
         return self.get_state()
@@ -419,6 +444,7 @@ class FleetLoungeModule:
             prof = self.profiles.get(ukey)
             if not prof:
                 continue
+            active_act = pres["action"] if now < pres.get("action_until", 0) else "idle"
             members.append({
                 "uid_key": ukey,
                 "display_name": prof["display_name"],
@@ -426,10 +452,11 @@ class FleetLoungeModule:
                 "medal_name": prof.get("medal_name", ""),
                 "medal_level": prof.get("medal_level", 0),
                 "custom_title": prof.get("custom_title", ""),
-                "avatar": prof["avatar"],
+                "avatar": _normalize_avatar(prof.get("avatar"), ukey, prof.get("guard_level")),
                 "bubble_text": pres["bubble_text"] if (self.config.get("show_bubbles", True) and now < pres.get("bubble_until", 0)) else "",
                 "speaking": now < pres.get("speaking_until", 0),
-                "action": pres["action"] if now < pres.get("action_until", 0) else "idle",
+                "action": active_act,
+                "target_uid": pres.get("target_uid", "") if active_act == "hug" else "",
                 "joined_at": pres["joined_at"],
                 "last_seen": pres["last_seen"],
             })

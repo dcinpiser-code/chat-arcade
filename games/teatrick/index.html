@@ -3,309 +3,193 @@
 <head>
 <meta charset="UTF-8" />
 <title>猜猜哪杯甜 · Chat Arcade</title>
+<link rel="stylesheet" href="/games/_shared/arcade.css" />
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: transparent; color: #f4f7ff; font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; overflow: hidden; }
-  .wrap { width: 100vw; height: 100vh; padding: 14px; display: flex; flex-direction: column; gap: 10px; transition: opacity 0.25s; }
+  .wrap { width: 100vw; height: 100vh; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
   .hud {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
     padding: 10px 16px; border-radius: 16px;
-    background: rgba(10, 14, 26, 0.88); border: 1px solid rgba(155, 228, 255, 0.28);
-    backdrop-filter: blur(14px);
+    background: rgba(26, 18, 14, 0.9); border: 1px solid rgba(232, 174, 76, 0.42);
   }
-  .hud.light { background: rgba(250, 252, 255, 0.92); color: #0f172a; }
-  .title { font-size: 16px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
-  .round-pill { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: rgba(243, 208, 139, 0.16); border: 1px solid rgba(243, 208, 139, 0.45); color: #fde68a; }
-  .timer-pill { font-size: 13px; font-weight: 900; padding: 4px 12px; border-radius: 999px; background: rgba(92, 200, 255, 0.18); border: 1px solid rgba(92, 200, 255, 0.45); color: #9be4ff; font-variant-numeric: tabular-nums; }
+  .title { font-size: 16px; font-weight: 900; display: flex; align-items: center; gap: 8px; color: #fef3c7; }
+  .round-pill { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: rgba(232, 174, 76, 0.2); border: 1px solid rgba(232, 174, 76, 0.55); color: #E8AE4C; }
+  .pot-pill { font-size: 12.5px; font-weight: 900; padding: 4px 12px; border-radius: 999px; background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.48); color: #6ee7b7; }
+  .timer-pill { font-size: 13px; font-weight: 900; padding: 4px 12px; border-radius: 999px; background: rgba(232, 174, 76, 0.18); border: 1px solid rgba(232, 174, 76, 0.45); color: #fde68a; }
   .stage {
-    flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
     padding: 16px 20px; border-radius: 20px;
-    background: radial-gradient(circle at 50% 25%, rgba(20, 32, 62, 0.92), rgba(7, 11, 24, 0.96));
-    border: 1.5px solid rgba(155, 228, 255, 0.28);
-    box-shadow: inset 0 0 36px rgba(92, 200, 255, 0.10);
+    background: var(--ca-bg); border: 1.5px solid var(--ca-border);
+    box-shadow: inset 0 0 40px rgba(232, 174, 76, 0.12);
   }
-  .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .team-card { padding: 10px 14px; border-radius: 14px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.2); }
-  .team-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
-  .track { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-  .fill-fan { height: 100%; background: linear-gradient(90deg, #5cc8ff, #f48fb1); transition: width 0.3s ease; }
-  .fill-host { height: 100%; background: linear-gradient(90deg, #fde68a, #fb7185); transition: width 0.3s ease; }
+  .stage.closing { border-color: #fb7185; box-shadow: inset 0 0 48px rgba(251, 113, 133, 0.24); }
   .cups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; align-items: center; }
   .cup-card {
-    position: relative; height: 100%; min-height: 185px; padding: 14px 12px; border-radius: 18px;
-    background: rgba(15, 23, 42, 0.76); border: 1.5px solid rgba(155, 228, 255, 0.24);
+    position: relative; height: 100%; min-height: 190px; padding: 14px 12px; border-radius: 18px;
+    background: rgba(20, 15, 11, 0.82); border: 1.5px solid rgba(232, 174, 76, 0.26);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s;
+    transition: transform 0.2s, border-color 0.2s;
   }
-  .cup-card.leading { border-color: #fde68a; box-shadow: 0 0 22px rgba(243, 208, 139, 0.24); transform: translateY(-3px); }
-  .cup-card.sweet { border-color: #34d399; background: rgba(16, 185, 129, 0.14); }
-  .cup-card.bitter { border-color: #fb7185; background: rgba(244, 63, 94, 0.14); }
-  .cup-num {
-    position: absolute; top: 10px; left: 10px;
-    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 900;
-    background: rgba(10, 14, 26, 0.85); border: 1px solid rgba(155, 228, 255, 0.35); color: #9be4ff;
-  }
-  .cup-mult {
-    position: absolute; top: 10px; right: 10px;
-    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 900;
-    background: rgba(243, 208, 139, 0.22); border: 1px solid rgba(243, 208, 139, 0.55); color: #fde68a;
-  }
-  .cup-img { width: 112px; height: 112px; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45)); transition: transform 0.25s; }
-  .cup-card.leading .cup-img { transform: scale(1.06); }
-  .cup-votes { font-size: 13px; font-weight: 800; color: #e2e8f0; }
-  .cup-status { font-size: 12px; font-weight: 800; min-height: 18px; }
-  .bot-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    padding: 8px 14px; border-radius: 12px;
-    background: rgba(10, 14, 26, 0.78); border: 1px solid rgba(155, 228, 255, 0.2);
-    font-size: 12px;
-  }
-  .log-txt { color: #fde68a; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.panic .wrap { opacity: 0; pointer-events: none; }
+  .cup-card.leading { border-color: #fde68a; transform: translateY(-3px); box-shadow: 0 0 22px rgba(232, 174, 76, 0.25); }
+  .cup-card.gold-risk { border-color: #f59e0b; background: radial-gradient(circle at 50% 35%, rgba(245, 158, 11, 0.18), rgba(20, 15, 11, 0.9)); }
+  .cup-card.sweet { border-color: #34d399; background: rgba(16, 185, 129, 0.16); }
+  .cup-card.bitter { border-color: #fb7185; background: rgba(244, 63, 94, 0.16); }
+  .cup-num { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; background: rgba(10, 14, 26, 0.85); border: 1px solid rgba(232, 174, 76, 0.45); color: #fde68a; }
+  .cup-mult { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 900; background: rgba(243, 208, 139, 0.22); border: 1px solid rgba(243, 208, 139, 0.55); color: #fde68a; }
+  .cup-img { width: 112px; height: 112px; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45)); }
+  .bot-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 12px; background: rgba(16, 12, 10, 0.85); border: 1px solid rgba(232, 174, 76, 0.25); font-size: 12px; }
 </style>
 </head>
-<body>
+<body class="style-warm-lantern">
 <div class="wrap">
-  <div class="hud" id="hud">
+  <div class="hud">
     <div class="title">
-      <span id="gameTitle">🍵 猜猜哪杯甜</span>
+      <span>🍵 猜猜哪杯甜</span>
       <span class="round-pill" id="roundPill">第 1 回合</span>
+      <span class="pot-pill" id="potPill">连胜奖池 10 分 · 发「收」落袋</span>
     </div>
     <div class="timer-pill" id="timerPill">⏳ 24s</div>
   </div>
-  <div class="stage">
-    <div class="bars">
-      <div class="team-card">
-        <div class="team-row"><span id="fanTeamLabel">👥 观众队</span><span id="fanSleepTxt">困意 0 / 100</span></div>
-        <div class="track"><div class="fill-fan" id="fanSleepBar" style="width:0%"></div></div>
-      </div>
-      <div class="team-card">
-        <div class="team-row"><span id="hostTeamLabel">🎙️ 主播</span><span id="hostSleepTxt">困意 0 / 100</span></div>
-        <div class="track"><div class="fill-host" id="hostSleepBar" style="width:0%"></div></div>
-      </div>
-    </div>
-
+  <div class="stage" id="stageBox">
     <div class="cups" id="cupsGrid"></div>
-
+    <div id="soCloseHost"></div>
     <div class="bot-bar">
-      <div style="opacity:0.9;">发 <b>1 / 2 / 3</b> 选杯 · <b>查1~3</b> 偷看 · <b>翻倍1~3</b> 加码 · <b>清醒</b> 降困意</div>
-      <div class="log-txt" id="logTxt">2杯香甜好茶，1杯苦茶！投票选杯吧～</div>
+      <div>发 <b>1 / 2 / 3</b> 选杯 · <b>收</b> 落袋连胜奖池 · <b>查1~3</b> 偷看 · <b>闻香</b> 寻线索</div>
+      <div id="logTxt" style="color:#fde68a;font-weight:800;">2杯香甜好茶，1杯苦茶！</div>
     </div>
   </div>
 </div>
 <script src="/games/_shared/sfx.js"></script>
+<script src="/games/_shared/juice.js"></script>
 <script>
-const ROUND_SEC = 24;
-let quietMode = false;
-let panicActive = false;
-let round = 1;
-let timeLeft = ROUND_SEC;
-let phase = 'vote'; // vote | reveal
-let fanSleep = 0;
-let hostSleep = 0;
-let fanLabel = '观众队';
-let hostLabel = '主播';
+(() => {
+  const ROUND_SEC = 24;
+  let quietMode = false, round = 1, timeLeft = ROUND_SEC, phase = 'vote';
+  let bitterIdx = 0, pot = 10, bankedTotal = 0;
+  let votes = [new Set(), new Set(), new Set()];
+  let mults = [1, 1, 1];
+  let peeked = [false, false, false];
+  const ghost = window.CA_JUICE.createGhostRecord('ca_teatrick_best_v14');
 
-let bitterIdx = 0;
-let votes = [new Set(), new Set(), new Set()];
-let mults = [1, 1, 1];
-let peeked = [false, false, false];
-let usedSkill = new Set();
+  function newRound() {
+    phase = 'vote';
+    timeLeft = ROUND_SEC;
+    bitterIdx = Math.floor(Math.random() * 3);
+    votes = [new Set(), new Set(), new Set()];
+    mults = [1, 1, 3]; // Cup 3 is Risk & Reward Golden Cup (3x)
+    peeked = [false, false, false];
+    document.getElementById('soCloseHost').innerHTML = '';
+    render();
+  }
 
-function newRound(resetSleep = false) {
-  if (resetSleep) { fanSleep = 0; hostSleep = 0; round = 1; }
-  phase = 'vote';
-  timeLeft = ROUND_SEC;
-  bitterIdx = Math.floor(Math.random() * 3);
-  votes = [new Set(), new Set(), new Set()];
-  mults = [1, 1, 1];
-  peeked = [false, false, false];
-  usedSkill.clear();
-  document.getElementById('logTxt').textContent = '2杯香甜好茶，1杯苦茶！发 1/2/3 选杯吧～';
-  render();
-}
+  function render() {
+    document.getElementById('roundPill').textContent = `第 ${round} 回合`;
+    document.getElementById('potPill').textContent = `连胜奖池 ${pot} 分 (已存 ${bankedTotal} · 最高 ${ghost.getBestScore()})`;
+    document.getElementById('timerPill').textContent = phase === 'vote' ? `⏳ ${timeLeft}s` : '✨ 开杯揭晓';
+    document.getElementById('stageBox').classList.toggle('closing', phase === 'vote' && timeLeft <= 6);
 
-function render() {
-  document.getElementById('roundPill').textContent = `第 ${round} 回合`;
-  document.getElementById('timerPill').textContent = phase === 'reveal' ? '✨ 揭晓中' : `⏳ ${timeLeft}s`;
-  document.getElementById('fanTeamLabel').textContent = `👥 ${fanLabel}`;
-  document.getElementById('hostTeamLabel').textContent = `🎙️ ${hostLabel}`;
-  document.getElementById('fanSleepTxt').textContent = `困意 ${fanSleep} / 100`;
-  document.getElementById('hostSleepTxt').textContent = `困意 ${hostSleep} / 100`;
-  document.getElementById('fanSleepBar').style.width = `${Math.min(100, fanSleep)}%`;
-  document.getElementById('hostSleepBar').style.width = `${Math.min(100, hostSleep)}%`;
+    const grid = document.getElementById('cupsGrid');
+    grid.textContent = '';
+    const counts = votes.map(s => s.size);
+    const maxV = Math.max(0, ...counts);
 
-  const counts = votes.map(s => s.size);
-  const maxV = Math.max(...counts);
-  const grid = document.getElementById('cupsGrid');
-  grid.textContent = '';
+    for (let i = 0; i < 3; i++) {
+      const card = document.createElement('div');
+      const isBitter = i === bitterIdx;
+      let cls = 'cup-card';
+      if (phase === 'vote' && i === 2) cls += ' gold-risk';
+      if (phase === 'vote' && counts[i] > 0 && counts[i] === maxV) cls += ' leading';
+      if (phase === 'reveal') cls += isBitter ? ' bitter' : ' sweet';
+      card.className = cls;
 
-  for (let i = 0; i < 3; i++) {
-    const card = document.createElement('div');
-    const isBitter = i === bitterIdx;
-    const isShown = phase === 'reveal' || peeked[i];
-    let cls = 'cup-card';
-    if (phase === 'vote' && maxV > 0 && counts[i] === maxV) cls += ' leading';
-    if (isShown) cls += isBitter ? ' bitter' : ' sweet';
-    card.className = cls;
-
-    const num = document.createElement('div');
-    num.className = 'cup-num';
-    num.textContent = `${i + 1} 号杯`;
-    card.appendChild(num);
-
-    if (mults[i] > 1) {
-      const m = document.createElement('div');
-      m.className = 'cup-mult';
-      m.textContent = `×${mults[i]} 加码`;
-      card.appendChild(m);
+      card.innerHTML = `
+        <span class="cup-num">${i + 1} 号${i === 2 ? ' · 金杯' : ''}</span>
+        <span class="cup-mult">×${mults[i]}</span>
+        <img class="cup-img" src="${phase === 'reveal' ? '/games/_shared/art/teacup_open.png' : '/games/_shared/art/teacup_mystery.png'}" alt="" />
+        <div style="font-size:13px;font-weight:800;">${counts[i]} 票</div>
+        <div style="font-size:12px;font-weight:800;color:${phase === 'reveal' ? (isBitter ? '#fda4af' : '#6ee7b7') : '#fde68a'};">
+          ${phase === 'reveal' ? (isBitter ? '😖 苦茶！奖池归零' : '🍯 香甜！奖池翻倍') : (peeked[i] ? (isBitter ? '👀 偷看：有苦味！' : '👀 偷看：香甜') : '')}
+        </div>`;
+      grid.appendChild(card);
     }
+  }
 
-    const img = document.createElement('img');
-    img.className = 'cup-img';
-    img.src = isShown ? '/games/_shared/art/teacup_open.png' : '/games/_shared/art/teacup_mystery.png';
-    img.alt = `${i + 1}号杯`;
-    card.appendChild(img);
+  function resolveRound() {
+    if (phase !== 'vote') return;
+    phase = 'reveal';
+    const counts = votes.map(s => s.size);
+    let winIdx = counts[0] >= counts[1] && counts[0] >= counts[2] ? 0 : counts[1] >= counts[2] ? 1 : 2;
+    if (counts[0] + counts[1] + counts[2] === 0) winIdx = 0;
 
-    const vt = document.createElement('div');
-    vt.className = 'cup-votes';
-    vt.textContent = `${counts[i]} 票支持`;
-    card.appendChild(vt);
-
-    const st = document.createElement('div');
-    st.className = 'cup-status';
-    if (isShown) {
-      st.style.color = isBitter ? '#fda4af' : '#6ee7b7';
-      st.textContent = isBitter ? '😵 苦茶（+困意）' : '🍯 香甜好茶！';
+    if (winIdx === bitterIdx) {
+      if (window.CA_SFX) window.CA_SFX.hit(false, quietMode);
+      window.CA_JUICE.renderSoClose(document.getElementById('soCloseHost'), {
+        title: '😖 喝到苦茶了！',
+        pct: Math.min(95, Math.round((pot / Math.max(10, ghost.getBestScore() || 160)) * 100)),
+        bestPct: 100,
+        label: `未落袋奖池 ${pot} 分遗憾清零`,
+        onRetry: () => { pot = 10; round++; newRound(); },
+        autoRetrySec: 2.6,
+      });
     } else {
-      st.style.color = '#94a3b8';
-      st.textContent = '等待开杯…';
+      pot = Math.min(640, pot * 2 * (winIdx === 2 ? 2 : 1));
+      if (window.CA_SFX) window.CA_SFX.win(quietMode);
+      document.getElementById('logTxt').textContent = `🍯 选对了！连胜奖池涨至 ${pot} 分，发「收」落袋或继续冒险！`;
+      setTimeout(() => { round++; newRound(); }, 2800);
     }
-    card.appendChild(st);
-    grid.appendChild(card);
+    render();
   }
-}
 
-function resolveRound() {
-  if (phase !== 'vote') return;
-  phase = 'reveal';
-  const counts = votes.map(s => s.size);
-  let pick = 0;
-  if (Math.max(...counts) > 0) {
-    pick = counts.indexOf(Math.max(...counts));
-  } else {
-    pick = Math.floor(Math.random() * 3);
-  }
-  const dmg = 25 * mults[pick];
-  if (pick === bitterIdx) {
-    fanSleep = Math.min(100, fanSleep + dmg);
-    document.getElementById('logTxt').textContent = `😵 ${pick + 1}号杯是苦茶！${fanLabel} 困意 +${dmg}`;
-    if (window.CA_SFX) window.CA_SFX.hit(false, quietMode);
-  } else {
-    hostSleep = Math.min(100, hostSleep + dmg);
-    document.getElementById('logTxt').textContent = `🍯 ${pick + 1}号杯是甜茶！${hostLabel} 困意 +${dmg}`;
-    if (window.CA_SFX) window.CA_SFX.win(quietMode);
-  }
-  render();
-
-  setTimeout(() => {
-    if (fanSleep >= 100 || hostSleep >= 100) {
-      const winner = hostSleep >= 100 ? fanLabel : hostLabel;
-      document.getElementById('logTxt').textContent = `🏆 ${winner} 赢得本局茶话会！即将开始新局…`;
-      if (gameWs && gameWs.readyState === 1) {
-        try { gameWs.send(JSON.stringify({ type: 'game_event', game_id: 'teatrick', data: { kind: 'highlight', label: 'teatrick_win' } })); } catch {}
-      }
-      setTimeout(() => newRound(true), 3200);
-    } else {
-      round += 1;
-      newRound(false);
+  setInterval(() => {
+    if (phase === 'vote') {
+      timeLeft--;
+      if (timeLeft <= 0) resolveRound();
+      else render();
     }
-  }, 3200);
-}
+  }, 1000);
 
-setInterval(() => {
-  if (panicActive || phase !== 'vote') return;
-  timeLeft -= 1;
-  if (timeLeft <= 0) resolveRound();
-  else render();
-}, 1000);
+  newRound();
 
-newRound(true);
-
-let gameWs = null;
-let retryMs = 1500;
-function connectWs() {
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
-  gameWs = ws;
-  ws.onopen = () => { retryMs = 1500; };
-  ws.onclose = () => { setTimeout(connectWs, retryMs); retryMs = Math.min(5000, retryMs + 1000); };
-  ws.onmessage = (e) => {
-    try {
-      const msg = JSON.parse(e.data);
-      if (msg.type === 'welcome' || msg.type === 'theme') {
-        quietMode = !!msg.quiet_mode;
-        panicActive = !!msg.panic_active;
-        document.body.classList.toggle('panic', panicActive);
-        document.getElementById('hud').classList.toggle('light', msg.overlay_style === 'frosted_light');
-        if (window.CA_SFX) {
-          window.CA_SFX.setConfig({
-            muted: quietMode,
-            enabled: msg.sound_enabled !== false,
-            volume: typeof msg.sound_volume === 'number' ? msg.sound_volume : 0.6,
-          });
-        }
-        const pack = msg.theme_pack || {};
-        fanLabel = pack.labels?.fan_team || '观众队';
-        hostLabel = pack.labels?.host_name || '主播';
-        document.getElementById('gameTitle').textContent = `🍵 ${pack.game_overrides?.teatrick_title || '猜猜哪杯甜'}`;
-        render();
-      } else if (msg.type === 'panic_clear') {
-        panicActive = !!msg.panic_active;
-        document.body.classList.toggle('panic', panicActive);
-      } else if (msg.type === 'game_cmd' && msg.game_id === 'teatrick') {
-        if (msg.cmd === 'resolve') resolveRound();
-        else if (msg.cmd === 'reset') newRound(true);
-      } else if (msg.type === 'event' && msg.data?.type === 'danmaku' && phase === 'vote') {
-        const raw = (msg.data.payload?.text || '').trim().replace(/[１２３]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248));
-        const user = msg.data.user?.open_id || msg.data.user?.platform_user_id || msg.data.user?.display_name || '观众';
-        const uname = msg.data.user?.display_name || '观众';
-        if (/^[1-3]$/.test(raw)) {
-          const idx = Number(raw) - 1;
-          votes.forEach(s => s.delete(user));
-          votes[idx].add(user);
-          if (window.CA_SFX) window.CA_SFX.kalimba(idx, quietMode);
-          render();
-        } else if (!usedSkill.has(user)) {
-          const mPeek = raw.match(/^查([1-3])$/);
-          const mMult = raw.match(/^翻倍([1-3])$/);
-          if (mPeek) {
-            const idx = Number(mPeek[1]) - 1;
-            usedSkill.add(user);
-            peeked[idx] = true;
-            document.getElementById('logTxt').textContent = `🔍 ${uname} 偷看了 ${idx + 1} 号杯！`;
-            if (window.CA_SFX) window.CA_SFX.kalimba(3, quietMode);
+  function connectWs() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
+    ws.onclose = () => setTimeout(connectWs, 2000);
+    ws.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'welcome' || msg.type === 'settings') {
+          quietMode = Boolean(msg.quiet_mode ?? msg.data?.asmr_quiet_mode ?? quietMode);
+          if (window.CA_SFX) window.CA_SFX.setConfig(msg.type === 'welcome' ? msg : msg.data);
+        } else if (msg.type === 'panic') {
+          document.body.classList.toggle('panic', Boolean(msg.active));
+        } else if (msg.type === 'game_cmd' && msg.game_id === 'teatrick') {
+          if (msg.cmd === 'resolve') resolveRound();
+          else if (msg.cmd === 'reset') { pot = 10; round = 1; newRound(); }
+        } else if (msg.type === 'live_event' && msg.data?.type === 'danmaku') {
+          const user = msg.data.user?.display_name || '观众';
+          const txt = (msg.data.payload?.text || '').trim();
+          if (txt === '1' || txt === '2' || txt === '3') {
+            const idx = Number(txt) - 1;
+            votes.forEach(s => s.delete(user));
+            votes[idx].add(user);
             render();
-          } else if (mMult) {
-            const idx = Number(mMult[1]) - 1;
-            usedSkill.add(user);
-            mults[idx] = Math.min(4, mults[idx] + 1);
-            document.getElementById('logTxt').textContent = `⚡ ${uname} 为 ${idx + 1} 号杯加码至 ×${mults[idx]}！`;
-            if (window.CA_SFX) window.CA_SFX.kalimba(4, quietMode);
+          } else if (txt === '收') {
+            bankedTotal += pot;
+            ghost.recordScore(bankedTotal);
+            pot = 10;
+            document.getElementById('logTxt').textContent = `💰 ${user} 帮大家落袋为安！总分 ${bankedTotal}`;
             render();
-          } else if (raw === '清醒') {
-            usedSkill.add(user);
-            fanSleep = Math.max(0, fanSleep - 15);
-            document.getElementById('logTxt').textContent = `🧊 ${uname} 使用清醒，${fanLabel} 困意 -15！`;
-            if (window.CA_SFX) window.CA_SFX.kalimba(2, quietMode);
-            render();
+          } else if (txt.startsWith('查')) {
+            const idx = Number(txt[1]) - 1;
+            if (idx >= 0 && idx < 3) { peeked[idx] = true; render(); }
+          } else if (txt === '闻香') {
+            document.getElementById('logTxt').textContent = `👃 暗香线索：${bitterIdx === 0 ? '左边' : bitterIdx === 1 ? '中间' : '右边'}隐约有一丝苦艾气息…`;
           }
         }
-      }
-    } catch {}
-  };
-}
-connectWs();
+      } catch (_) {}
+    };
+  }
+  connectWs();
+})();
 </script>
 </body>
 </html>

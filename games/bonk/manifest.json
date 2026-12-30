@@ -1,7 +1,7 @@
 {
   "id": "bonk",
   "name": "互动抛抛乐",
-  "version": "4.0.0",
+  "version": "14.0.0",
   "author": "Chat Arcade",
   "description": "日常聊天弹幕（666/哈哈/贴贴/？/丢）自动变成物理回弹小道具，满 25 连击触发热场特效！",
   "entry": "index.html",

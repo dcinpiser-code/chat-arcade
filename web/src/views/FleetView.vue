@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { api, copyText, showToast, state } from '../api'
-import FleetAvatarSvg from '../components/FleetAvatarSvg.vue'
+import FleetAvatarPreview from '../components/FleetAvatarPreview.vue'
 import StudioIcon from '../components/StudioIcon.vue'
 
 const origin = location.origin
@@ -14,12 +14,10 @@ const selectedUid = ref<string>('')
 const previewAction = ref<string>('idle')
 const customTitle = ref<string>('')
 const editAvatar = reactive<Record<string, string>>({
-  hair: 'short',
-  hair_color: '#7CD4FD',
-  outfit: 'captain',
-  hat: 'none',
-  expr: 'smile',
-  prop: 'lightstick',
+  archetype: 'commander',
+  palette: 'original',
+  halo: 'gold_crown',
+  companion: 'star_spirit',
 })
 
 const selectedMember = computed(() => {
@@ -32,7 +30,12 @@ watch(
     if (!m) return
     if (!selectedUid.value) selectedUid.value = m.uid_key
     customTitle.value = m.custom_title || ''
-    Object.assign(editAvatar, m.avatar || {})
+    Object.assign(editAvatar, {
+      archetype: m.avatar?.archetype || 'commander',
+      palette: m.avatar?.palette || 'original',
+      halo: m.avatar?.halo || 'none',
+      companion: m.avatar?.companion || 'none',
+    })
   },
   { immediate: true },
 )
@@ -40,7 +43,7 @@ watch(
 async function saveConfig(patch: Record<string, any>) {
   try {
     await api('/api/fleet/config', { method: 'POST', body: JSON.stringify(patch) })
-    showToast('已更新舰长席位配置')
+    showToast('已更新大航海观众席配置')
   } catch (e: any) { showToast(e.message) }
 }
 
@@ -55,7 +58,7 @@ async function saveProfile() {
         avatar: { ...editAvatar },
       }),
     })
-    showToast(`已保存「${selectedMember.value.display_name}」的 QQ 秀造型`)
+    showToast(`已保存「${selectedMember.value.display_name}」的形象`)
   } catch (e: any) { showToast(e.message) }
 }
 
@@ -91,7 +94,7 @@ function tierLabel(gl: number | null | undefined) {
   return { text: '粉丝', cls: '' }
 }
 
-const cmdGuide = '换装 兔耳 银发 舰长制服 奶茶  |  换装 随机  |  动作 跳舞'
+const cmdGuide = '换装 船长 樱花粉 小皇冠 漂浮奶茶  |  换装 随机  |  动作 放烟花  |  贴贴 昵称'
 </script>
 
 <template>
@@ -147,25 +150,27 @@ const cmdGuide = '换装 兔耳 银发 舰长制服 奶茶  |  换装 随机  | 
       <button v-if="members.length > 0" class="btn btn-sm btn-danger" @click="clearStage">清空当前席位</button>
     </section>
 
-    <!-- Center: QQ-Show Wardrobe Editor -->
+    <!-- Center: Game-Grade Character-Select Workshop -->
     <section class="card col" style="min-height:0; overflow-y:auto; gap:12px;">
       <div class="row" style="justify-content:space-between;">
         <div class="card-title" style="margin:0;">
           <StudioIcon name="stamp" :size="16" />
-          QQ 秀纸娃娃衣橱
+          形象装扮台
           <span v-if="selectedMember" class="badge badge-info">{{ selectedMember.display_name }}</span>
         </div>
-        <button v-if="selectedMember" class="btn btn-sm btn-primary" @click="saveProfile">保存造型</button>
+        <button v-if="selectedMember" class="btn btn-sm btn-primary" @click="saveProfile">保存形象</button>
       </div>
 
       <div class="wardrobe-stage">
-        <FleetAvatarSvg
+        <FleetAvatarPreview
           :avatar="editAvatar"
           :guard-level="selectedMember?.guard_level || 3"
           :action="previewAction"
-          :size="152"
+          :concert-mode="Boolean(state.songs?.current_song)"
+          :width="240"
+          :height="196"
         />
-        <div class="row" style="gap:6px; flex-wrap:wrap; justify-content:center; margin-top:6px;">
+        <div class="row" style="gap:6px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
           <button
             v-for="a in (catalog.actions || [])"
             :key="a.id"
@@ -178,62 +183,65 @@ const cmdGuide = '换装 兔耳 银发 舰长制服 奶茶  |  换装 随机  | 
 
       <div class="col" style="gap:10px;">
         <div class="field">
+          <label>选择手绘角色原型（8 套原创二次元立绘）</label>
+          <div class="archetype-grid">
+            <button
+              v-for="ar in (catalog.archetypes || [])"
+              :key="ar.id"
+              class="arch-card"
+              :class="{ active: editAvatar.archetype === ar.id }"
+              @click="editAvatar.archetype = ar.id"
+            >
+              <img :src="`/fleet_art/${ar.id}.png`" :alt="ar.label" class="arch-thumb" />
+              <span class="arch-label">{{ ar.label }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
           <label>专属头衔（可选，显示在名字旁）</label>
           <input v-model="customTitle" class="input" placeholder="如：头号观测者 / 甜点赞助商" />
         </div>
 
         <div class="field">
-          <label>发色</label>
+          <label>角色染色主题</label>
           <div class="row" style="gap:7px; flex-wrap:wrap;">
             <button
-              v-for="c in (catalog.hair_colors || [])"
-              :key="c.id"
-              class="color-swatch"
-              :class="{ active: editAvatar.hair_color === c.id }"
-              :style="{ background: c.id }"
-              :title="c.label"
-              @click="editAvatar.hair_color = c.id"
-            />
-          </div>
-        </div>
-
-        <div class="grid-2" style="gap:10px;">
-          <div class="field">
-            <label>发型</label>
-            <select v-model="editAvatar.hair" class="select">
-              <option v-for="x in (catalog.hairs || [])" :key="x.id" :value="x.id">{{ x.label }}</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>服装</label>
-            <select v-model="editAvatar.outfit" class="select">
-              <option v-for="x in (catalog.outfits || [])" :key="x.id" :value="x.id">{{ x.label }}</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>头饰</label>
-            <select v-model="editAvatar.hat" class="select">
-              <option v-for="x in (catalog.hats || [])" :key="x.id" :value="x.id">{{ x.label }}</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>表情</label>
-            <select v-model="editAvatar.expr" class="select">
-              <option v-for="x in (catalog.exprs || [])" :key="x.id" :value="x.id">{{ x.label }}</option>
-            </select>
+              v-for="p in (catalog.palettes || [])"
+              :key="p.id"
+              class="btn btn-sm"
+              :class="editAvatar.palette === p.id ? 'btn-primary' : ''"
+              @click="editAvatar.palette = p.id"
+            >
+              <span class="swatch-dot" :style="{ background: p.swatch }" />
+              {{ p.label }}
+            </button>
           </div>
         </div>
 
         <div class="field">
-          <label>手持道具</label>
+          <label>星环 / 光翼</label>
           <div class="row" style="gap:6px; flex-wrap:wrap;">
             <button
-              v-for="p in (catalog.props || [])"
-              :key="p.id"
+              v-for="h in (catalog.halos || [])"
+              :key="h.id"
               class="btn btn-sm"
-              :class="editAvatar.prop === p.id ? 'btn-primary' : ''"
-              @click="editAvatar.prop = p.id"
-            >{{ p.label }}</button>
+              :class="editAvatar.halo === h.id ? 'btn-primary' : ''"
+              @click="editAvatar.halo = h.id"
+            >{{ h.label }}</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>浮游伴宠</label>
+          <div class="row" style="gap:6px; flex-wrap:wrap;">
+            <button
+              v-for="c in (catalog.companions || [])"
+              :key="c.id"
+              class="btn btn-sm"
+              :class="editAvatar.companion === c.id ? 'btn-primary' : ''"
+              @click="editAvatar.companion = c.id"
+            >{{ c.label }}</button>
           </div>
         </div>
       </div>
@@ -244,15 +252,15 @@ const cmdGuide = '换装 兔耳 银发 舰长制服 奶茶  |  换装 随机  | 
       <div class="card col" style="gap:10px;">
         <div class="row" style="justify-content:space-between;">
           <div class="card-title" style="margin:0;"><StudioIcon name="panel" :size="16" /> OBS 底部席位实时预览</div>
-          <button class="btn btn-sm btn-primary" @click="copyText(`${origin}/overlay/fleet`, '已复制舰长席位 OBS 独立源！')">
+          <button class="btn btn-sm btn-primary" @click="copyText(`${origin}/overlay/fleet`, '已复制大航海观众席 OBS 独立源！')">
             <StudioIcon name="copy" :size="13" /> 复制 OBS 源
           </button>
         </div>
         <div class="preview-stage-frame">
-          <iframe :src="`${origin}/overlay/fleet?preview_bg=1`" title="舰长席位 OBS 预览" />
+          <iframe :src="`${origin}/overlay/fleet?preview_bg=1`" title="星舰观演席 OBS 预览" />
         </div>
         <div class="muted" style="font-size:12px; line-height:1.5;">
-          建议在 OBS 添加浏览器源（<code>1920×1080</code>），仅占用画面最底部 <code>185px</code>，绝不遮挡主播主画面与 Live2D 立绘。
+          建议在 OBS 添加浏览器源（<code>1920×1080</code>），仅占用画面最底部安全区，绝不遮挡主播主画面与 Live2D 立绘。
         </div>
       </div>
 
@@ -262,9 +270,10 @@ const cmdGuide = '换装 兔耳 银发 舰长制服 奶茶  |  换装 随机  | 
           <button class="btn btn-sm" @click="copyText(cmdGuide, '已复制弹幕换装指令！')">复制指令</button>
         </div>
         <div class="muted" style="font-size:12px; line-height:1.6;">
-          <div><code>换装 兔耳 银发 舰长制服 奶茶</code> — 一句话同时更换多个部位并永久保存</div>
+          <div><code>换装 船长 樱花粉 小皇冠 漂浮奶茶</code> — 一句话切换角色/配色/头饰/挂件并永久保存</div>
           <div><code>换装 随机</code> — 随机抽取一套全新造型</div>
-          <div><code>动作 挥手 / 跳舞 / 转圈 / 比心 / 应援 / 睡觉</code> — 触发专属动作</div>
+          <div><code>贴贴 昵称</code> — 飞奔向指定在舰好友贴贴并爆出爱心粒子</div>
+          <div><code>动作 放烟花 / 应援 / 跳舞 / 干杯 / 冲刺 / 挥手 / 休息</code></div>
         </div>
       </div>
     </section>
@@ -274,7 +283,7 @@ const cmdGuide = '换装 兔耳 银发 舰长制服 奶茶  |  换装 随机  | 
 <style scoped>
 .fleet-grid {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr) 390px;
+  grid-template-columns: 280px minmax(0, 1fr) 390px;
   gap: 14px;
   height: 100%;
   min-height: 0;
@@ -300,20 +309,50 @@ const cmdGuide = '换装 兔耳 银发 舰长制服 奶茶  |  换装 随机  | 
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 10px 14px;
   border-radius: 10px;
-  background: var(--surface-1);
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.09), var(--surface-1));
   border: 1px solid var(--hairline);
 }
-.color-swatch {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid var(--hairline-strong);
-  cursor: pointer;
+.archetype-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
-.color-swatch.active {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 2px var(--brand-blue);
+.arch-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-1);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.14s, transform 0.12s;
+}
+.arch-card:hover {
+  border-color: var(--hairline-strong);
+  transform: translateY(-1px);
+}
+.arch-card.active {
+  border-color: var(--brand-blue);
+  background: rgba(56, 189, 248, 0.12);
+}
+.arch-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+.arch-label {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.swatch-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 </style>

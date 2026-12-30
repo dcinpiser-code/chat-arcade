@@ -1,7 +1,7 @@
 {
   "id": "merge",
   "name": "一起合大瓜",
-  "version": "5.0.0",
+  "version": "14.0.0",
   "author": "Chat Arcade",
   "description": "2D 物理碰撞合大瓜！发「1~7 / 左中右」选列落球，小心别把罐口塞满！",
   "entry": "index.html",

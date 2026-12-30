@@ -1,7 +1,7 @@
 {
   "id": "claw",
   "name": "弹幕娃娃机",
-  "version": "5.0.0",
+  "version": "14.0.0",
   "author": "Chat Arcade",
   "description": "2D 物理堆积球池 + 机械爪摇摆滑落悬念！发「抓1 ~ 抓5」排队落爪，礼物/满能量解锁 100% 黄金强力爪！",
   "entry": "index.html",

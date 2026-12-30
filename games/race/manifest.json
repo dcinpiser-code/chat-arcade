@@ -1,7 +1,7 @@
 {
   "id": "race",
   "name": "站队拔河赛",
-  "version": "4.0.0",
+  "version": "14.0.0",
   "author": "Chat Arcade",
   "description": "弹幕阵营话题拔河！支持「宵夜吃啥 / 下播前干啥」话题切换与「蕉1~3」整蛊加速。",
   "entry": "index.html",

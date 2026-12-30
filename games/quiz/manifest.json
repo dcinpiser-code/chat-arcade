@@ -1,7 +1,7 @@
 {
   "id": "quiz",
   "name": "弹幕猜词",
-  "version": "4.0.0",
+  "version": "14.0.0",
   "author": "Chat Arcade",
   "description": "兼容直播延迟！同屏滚动观众实时猜词弹幕，前三名答对分获冠/亚/季军。",
   "entry": "index.html",

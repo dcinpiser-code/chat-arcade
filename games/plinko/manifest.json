@@ -1,7 +1,7 @@
 {
   "id": "plinko",
   "name": "叮咚弹珠台",
-  "version": "5.0.0",
+  "version": "14.0.0",
   "author": "Chat Arcade",
   "description": "零门槛抗延迟！发「丢1~5 / 跳」发射实名发光弹珠，在七层音阶钉阵中叮咚弹跳落入大奖槽！",
   "entry": "index.html",

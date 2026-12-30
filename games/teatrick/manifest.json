@@ -1,7 +1,7 @@
 {
   "id": "teatrick",
   "name": "猜猜哪杯甜",
-  "version": "4.0.0",
+  "version": "14.0.0",
   "author": "Chat Arcade",
   "description": "无酒精纯策略茶局对决：盲选茶杯、查验、翻倍加码、双饮锁杀，全弹幕协同博弈！",
   "commands": [

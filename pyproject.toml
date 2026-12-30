@@ -1,6 +1,6 @@
 [project]
 name = "chat-arcade"
-version = "13.0.0"
+version = "14.0.0"
 description = "Chat Arcade (弹幕游乐场) — Lightweight Bilibili live interaction tool & pluggable mini-game hub"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Arcade · 弹幕游乐场 v12.0.0 — B站主播本地优先互动工具箱</title>
+  <style>
+    :root {
+      --bg: #050814;
+      --card: rgba(14, 22, 46, 0.78);
+      --border: rgba(145, 214, 255, 0.22);
+      --sky: #5cc8ff;
+      --pink: #f472b6;
+      --gold: #fde68a;
+      --text: #f3f8ff;
+      --muted: #93aed3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(92, 200, 255, 0.18), transparent 38%),
+        radial-gradient(circle at 85% 15%, rgba(244, 114, 182, 0.15), transparent 36%),
+        radial-gradient(circle at 50% 90%, rgba(253, 230, 138, 0.08), transparent 45%),
+        var(--bg);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 48px 24px 80px; }
+    .hero { text-align: center; padding: 40px 20px 48px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px;
+      background: rgba(92, 200, 255, 0.14); border: 1px solid rgba(155, 228, 255, 0.4);
+      font-size: 13px; font-weight: 800; color: #9be4ff; margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0 0 14px; font-size: clamp(32px, 5vw, 54px); font-weight: 900; letter-spacing: -0.5px;
+      background: linear-gradient(120deg, #ffffff 15%, #9be4ff 55%, #f9a8d4 90%);
+      -webkit-background-clip: text; color: transparent;
+    }
+    .sub { max-width: 720px; margin: 0 auto 28px; color: var(--muted); font-size: 16.5px; line-height: 1.7; }
+    .cta-row { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; border-radius: 14px;
+      font-size: 15px; font-weight: 800; text-decoration: none; transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff;
+      box-shadow: 0 12px 32px rgba(56, 189, 248, 0.35);
+    }
+    .btn-ghost {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+    }
+    .bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+    @media (max-width: 860px) { .bento { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); backdrop-filter: blur(16px); border: 1px solid var(--border);
+      border-radius: 20px; padding: 22px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; color: #fff; }
+    .card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
+    .foot { text-align: center; margin-top: 56px; color: var(--muted); font-size: 13px; }
+    .foot a { color: #9be4ff; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="pill">✨ v12.0.0 · 本地优先 · 零隐私上传 · MITNC-1.0</div>
+      <h1>Chat Arcade · 弹幕游乐场</h1>
+      <p class="sub">
+        专为 B 站主播与 VUP 打造的一站式直播互动工作台：三栏零切换导播舱、真 3D VRM 互动桌宠、
+        全息登舰通行证、WebAudio 歌回流体舞台、全员弹幕刮刮乐、滑卡评鉴与 13 款弹幕小游戏，解压即用。
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/dcinpiser-code/chat-arcade/releases/latest" target="_blank" rel="noopener">
+          ⬇️ 下载 Windows 免安装版 (v12.0.0)
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/dcinpiser-code/chat-arcade" target="_blank" rel="noopener">
+          ⭐ GitHub 源码仓库
+        </a>
+      </div>
+    </section>
+
+    <section class="bento">
+      <div class="card">
+        <h3>🎛️ 一屏开播导播舱</h3>
+        <p>左监看、中互动、右弹幕流，集成「开播前 10 秒全链路自检」与核显/均衡/旗舰三级画质切换，直播中无需来回切页。</p>
+      </div>
+      <div class="card">
+        <h3>🧸 真 3D VRM 互动桌宠</h3>
+        <p>支持加载自定义 .vrm 模型与全身/半身/探头三机位，歌回自动挥舞应援棒，弹幕投喂奶茶零食实时触发气泡台词。</p>
+      </div>
+      <div class="card">
+        <h3>🎆 商业必杀技级特效</h3>
+        <p>总督/提督/舰长 3D 翻转全息登舰通行证、WebGL 圣光柱与斩击弧、canvas-confetti 礼花与 Lottie 矢量动画上传。</p>
+      </div>
+      <div class="card">
+        <h3>🎵 歌回流体节拍舞台</h3>
+        <p>旋转黑胶点歌单叠加 24 段实时音频频谱与 WebGL 虹彩流体极光，支持舰长优先排歌与麦克风节拍联动。</p>
+      </div>
+      <div class="card">
+        <h3>🃏 刮刮乐 & 滑卡评鉴</h3>
+        <p>全员发弹幕「刮」一起刮开神秘奖池；粉丝投稿/梗图左右滑卡评鉴，配合真物理阻尼大转盘与 5000 字棉花糖箱。</p>
+      </div>
+      <div class="card">
+        <h3>🕹️ 13 款纯弹幕小游戏</h3>
+        <p>弹幕娃娃机、一起合大瓜、叮咚弹珠台、猜猜哪杯甜、永生花共创画框等 13 款游戏，支持 ZIP 热插拔扩展。</p>
+      </div>
+    </section>
+
+    <footer class="foot">
+      采用 <a href="https://github.com/dcinpiser-code/chat-arcade/blob/main/LICENSE" target="_blank" rel="noopener">MIT + NO CLAUDE License (MITNC-1.0)</a> ·
+      <a href="https://github.com/dcinpiser-code/chat-arcade" target="_blank" rel="noopener">dcinpiser-code/chat-arcade</a>
+    </footer>
+  </div>
+</body>
+</html>

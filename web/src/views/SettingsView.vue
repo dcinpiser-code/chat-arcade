@@ -18,6 +18,10 @@ const overlayGameFill = ref(state.settings?.overlay_game_fill || 'standard')
 const overlayMascotEnabled = ref(state.settings?.overlay_mascot_enabled ?? true)
 const overlayEmotePops = ref(state.settings?.overlay_emote_pops ?? true)
 const customVrmFile = ref(state.settings?.custom_vrm_file || '')
+const renderTier = ref(state.settings?.render_tier || 'balanced')
+const mascotCamera = ref(state.settings?.mascot_camera || 'full')
+const audioBeatEnabled = ref(state.settings?.audio_beat_enabled ?? true)
+const fluidBgEnabled = ref(state.settings?.fluid_bg_enabled ?? true)
 const closeToTray = ref(state.settings?.close_to_tray ?? true)
 const activeView = ref(state.settings?.active_view || 'auto')
 const idleBanner = ref(state.settings?.overlay_idle_banner ?? '发送弹幕一起玩吧 ✨')
@@ -53,6 +57,10 @@ watch(
       overlayMascotEnabled.value = s.overlay_mascot_enabled ?? true
       overlayEmotePops.value = s.overlay_emote_pops ?? true
       customVrmFile.value = s.custom_vrm_file || ''
+      renderTier.value = s.render_tier || 'balanced'
+      mascotCamera.value = s.mascot_camera || 'full'
+      audioBeatEnabled.value = s.audio_beat_enabled ?? true
+      fluidBgEnabled.value = s.fluid_bg_enabled ?? true
       closeToTray.value = s.close_to_tray ?? true
       activeView.value = s.active_view || 'auto'
       idleBanner.value = s.overlay_idle_banner ?? '发送弹幕一起玩吧 ✨'
@@ -93,6 +101,10 @@ async function saveSettings() {
         overlay_mascot_enabled: overlayMascotEnabled.value,
         overlay_emote_pops: overlayEmotePops.value,
         custom_vrm_file: customVrmFile.value,
+        render_tier: renderTier.value,
+        mascot_camera: mascotCamera.value,
+        audio_beat_enabled: audioBeatEnabled.value,
+        fluid_bg_enabled: fluidBgEnabled.value,
         close_to_tray: closeToTray.value,
         active_view: activeView.value,
         overlay_idle_banner: idleBanner.value,

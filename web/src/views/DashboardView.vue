@@ -32,7 +32,7 @@ let pollTimer: number | undefined
 const origin = computed(() => location.origin)
 const monitorPath = ref<'/overlay?preview_bg=1' | '/overlay/mascot?preview_bg=1' | '/overlay/alerts?preview_bg=1'>('/overlay?preview_bg=1')
 const monitorKey = ref(0)
-const deckTab = ref<'marshmallow' | 'songs' | 'games' | 'vfx' | 'raffle'>('marshmallow')
+const deckTab = ref<'marshmallow' | 'songs' | 'games' | 'vfx' | 'raffle' | 'scratch' | 'review' | 'asmr'>('marshmallow')
 
 const adapterOptions = [
   { id: 'simulator', title: '内置模拟器', desc: '不开播也能完整预演 13 款小游戏与直播互动' },
@@ -47,6 +47,7 @@ const streamDeckPads = [
   { id: 'singing', icon: 'songs', title: '歌回舞台', sub: '黑胶点歌单' },
   { id: 'arcade', icon: 'games', title: '游乐场', sub: '13款弹幕游戏' },
   { id: 'marshmallow', icon: 'marshmallow', title: '棉花糖', sub: '朗读与盖章', view: 'marshmallow' },
+  { id: 'asmr', icon: 'quiet', title: '深夜助眠', sub: '护耳/触发音' },
   { id: 'radio', icon: 'mascot', title: '3D 桌宠', sub: '陪伴待机' },
 ]
 
@@ -73,6 +74,10 @@ const topOverlayUrls = [
 ]
 
 const moreOverlayUrls = [
+  { label: '歌回流体节拍舞台（Fluid + Vinyl）', path: '/overlay/stage' },
+  { label: '深夜助眠状态签（ASMR 护耳）', path: '/overlay/asmr' },
+  { label: '全员弹幕刮刮乐独立源', path: '/overlay/scratch' },
+  { label: '投稿左右滑卡评鉴独立源', path: '/overlay/review' },
   { label: '顶层透明氛围特效（飘雪 / 彩带）', path: '/overlay/atmosphere' },
   { label: '冬日圣诞 / 生日庆典独立舞台', path: '/overlay/celebration' },
   { label: '弹幕永生花相框独立舞台', path: '/overlay/floral' },
@@ -250,6 +255,26 @@ async function quickRaffle(action: 'start' | 'draw' | 'reset') {
   }
 }
 
+async function setMascotCam(preset: 'full' | 'bust' | 'peek') {
+  try {
+    await api('/api/settings', { method: 'PUT', body: JSON.stringify({ mascot_camera: preset }) })
+    showToast(`3D 桌宠机位：${preset === 'full' ? '全身' : preset === 'bust' ? '半身特写' : '探头'}`)
+  } catch (e: any) { showToast(e.message) }
+}
+
+async function quickScratch(action: 'start' | 'reveal' | 'reset') {
+  try {
+    await api(`/api/scratch/${action}`, { method: 'POST', body: '{}' })
+    showToast(action === 'start' ? '已开启弹幕刮刮乐' : action === 'reveal' ? '已揭晓大奖' : '已重置')
+  } catch (e: any) { showToast(e.message) }
+}
+
+async function quickSwipe(dir: 'left' | 'right') {
+  try {
+    await api('/api/review/swipe', { method: 'POST', body: JSON.stringify({ direction: dir }) })
+  } catch (e: any) { showToast(e.message) }
+}
+
 async function danmakuToMarshmallow(ev: any) {
   try {
     await api('/api/marshmallow/add', {
@@ -352,6 +377,35 @@ onUnmounted(() => {
           <iframe :key="monitorPath + monitorKey" :src="`${origin}${monitorPath}`" class="monitor-frame" title="OBS 实时监看" />
         </div>
 
+        <div class="row" style="justify-content:space-between; margin-top:8px;">
+          <span class="muted" style="font-size:11.5px;">3D 桌宠机位</span>
+          <div class="row" style="gap:4px;">
+            <button v-for="c in [['full','全身'],['bust','半身'],['peek','探头']]" :key="c[0]" class="btn btn-sm" :class="state.settings?.mascot_camera === c[0] ? 'btn-primary' : ''" @click="setMascotCam(c[0] as any)">{{ c[1] }}</button>
+          </div>
+        </div>
+
+        <div v-if="(state.theme_pack?.vrm_models || []).length > 0" class="row" style="justify-content:space-between; margin-top:6px; flex-wrap:wrap; gap:4px;">
+          <span class="muted" style="font-size:11.5px;">3D 换装</span>
+          <div class="row" style="gap:4px; flex-wrap:wrap;">
+            <button
+              v-for="m in state.theme_pack.vrm_models"
+              :key="m.id"
+              class="btn btn-sm"
+              :class="(state.settings?.mascot_vrm_id || state.theme_pack.vrm_models[0]?.id) === m.id ? 'btn-primary' : ''"
+              @click="api('/api/settings', { method: 'PUT', body: JSON.stringify({ mascot_vrm_id: m.id }) }).then(() => showToast('已切换模型：' + m.name))"
+            >{{ m.name }}</button>
+          </div>
+        </div>
+
+        <div v-if="(state.theme_pack?.vrm_models || []).length > 0" class="row" style="justify-content:space-between; margin-top:6px; flex-wrap:wrap; gap:4px;">
+          <span class="muted" style="font-size:11.5px;">桌宠互动</span>
+          <div class="row" style="gap:4px; flex-wrap:wrap;">
+            <button class="btn btn-sm" @click="api('/api/mascot/prop', { method: 'POST', body: JSON.stringify({ prop: 'milktea', bubble: '谢谢投喂奶茶！干杯 ✨' }) })">🧋 投喂奶茶</button>
+            <button class="btn btn-sm" @click="api('/api/mascot/prop', { method: 'POST', body: JSON.stringify({ prop: 'star', bubble: '应援棒挥起来！✨' }) })">🌟 应援棒</button>
+            <button class="btn btn-sm" @click="api('/api/mascot/prop', { method: 'POST', body: JSON.stringify({ prop: 'heart', bubble: '贴贴摸摸头 ~' }) })">💕 摸摸头</button>
+          </div>
+        </div>
+
         <div class="card-title" style="margin:14px 0 8px;"><StudioIcon name="celebration" :size="16" /> Stream Deck 场景键</div>
         <div class="deck-pads">
           <button
@@ -387,6 +441,15 @@ onUnmounted(() => {
           </button>
           <button class="btn btn-sm" :class="deckTab === 'raffle' ? 'btn-primary' : ''" @click="deckTab = 'raffle'">
             <StudioIcon name="raffle" :size="14" /> 快捷抽奖
+          </button>
+          <button class="btn btn-sm" :class="deckTab === 'scratch' ? 'btn-primary' : ''" @click="deckTab = 'scratch'">
+            <StudioIcon name="celebration" :size="14" /> 刮刮乐
+          </button>
+          <button class="btn btn-sm" :class="deckTab === 'review' ? 'btn-primary' : ''" @click="deckTab = 'review'">
+            <StudioIcon name="stamp" :size="14" /> 滑卡评鉴
+          </button>
+          <button class="btn btn-sm" :class="deckTab === 'asmr' ? 'btn-primary' : ''" @click="deckTab = 'asmr'">
+            <StudioIcon name="quiet" :size="14" /> 助眠工坊
           </button>
         </div>
 
@@ -469,6 +532,64 @@ onUnmounted(() => {
             <button class="btn btn-sm" @click="pulseHype('love', '可爱暴击！')">💕 发射喜爱气泡</button>
             <button class="btn btn-sm" @click="pulseHype('clap', '神仙唱功！')">👏 发射鼓掌气泡</button>
             <button class="btn btn-sm btn-pink" @click="pulseHype('spark', '热度 Fever 冲呀！')">🔥 拉满热度 Fever</button>
+          </div>
+        </div>
+
+        <!-- Tab: ScratchCard -->
+        <div v-else-if="deckTab === 'scratch'" class="col" style="gap:10px; margin-top:12px;">
+          <div class="row" style="justify-content:space-between;">
+            <span class="badge badge-info">已刮开 {{ state.scratch?.cleared_pct || 0 }}%</span>
+            <div class="row" style="gap:6px;">
+              <button class="btn btn-sm btn-primary" @click="quickScratch('start')">开启刮刮乐</button>
+              <button class="btn btn-sm btn-gold" @click="quickScratch('reveal')">直接揭晓</button>
+              <button class="btn btn-sm" @click="quickScratch('reset')">重置</button>
+            </div>
+          </div>
+          <div class="muted">{{ state.scratch?.prize_text }}</div>
+        </div>
+
+        <!-- Tab: SwipeReview -->
+        <div v-else-if="deckTab === 'review'" class="col" style="gap:10px; margin-top:12px;">
+          <div v-if="state.review?.current" class="active-mm">
+            <strong>{{ state.review.current.title }}</strong>
+            <div class="muted" style="margin:4px 0;">左 {{ state.review.votes_left }} 票 · 右 {{ state.review.votes_right }} 票</div>
+            <div class="row" style="gap:8px; margin-top:6px;">
+              <button class="btn btn-sm" @click="quickSwipe('left')">← 下次一定</button>
+              <button class="btn btn-sm btn-pink" @click="quickSwipe('right')">神作入库 →</button>
+            </div>
+          </div>
+          <div v-else class="muted">暂无待评鉴投稿，前往左侧「滑卡评鉴」添加 ✨</div>
+        </div>
+
+        <!-- Tab: ASMR Sanctuary Workshop -->
+        <div v-else-if="deckTab === 'asmr'" class="col" style="gap:10px; margin-top:12px;">
+          <div class="row" style="justify-content:space-between;">
+            <span class="badge" :class="state.widgets?.asmr?.enabled ? 'badge-ok' : 'badge-warn'">
+              {{ state.widgets?.asmr?.enabled ? '🎧 助眠工坊已开启（弹幕可点单）' : '未开启助眠点单' }}
+            </span>
+            <div class="row" style="gap:6px;">
+              <button class="btn btn-sm btn-primary" @click="api('/api/widgets/asmr', { method: 'POST', body: JSON.stringify({ action: 'toggle' }) })">
+                {{ state.widgets?.asmr?.enabled ? '关闭点单' : '开启点单' }}
+              </button>
+              <button class="btn btn-sm" @click="api('/api/presets/apply', { method: 'POST', body: JSON.stringify({ preset: 'asmr' }) }).then(() => showToast('已切至深夜助眠护耳模式'))">
+                🌙 一键护耳模式
+              </button>
+            </div>
+          </div>
+          <div class="row" style="gap:6px; flex-wrap:wrap;">
+            <button
+              v-for="p in (state.widgets?.asmr?.presets || [])"
+              :key="p"
+              class="btn btn-sm"
+              :class="state.widgets?.asmr?.current_trigger === p ? 'btn-primary' : ''"
+              @click="api('/api/widgets/asmr', { method: 'POST', body: JSON.stringify({ action: 'configure', current_trigger: p }) })"
+            >{{ p }}</button>
+          </div>
+          <div class="row" style="justify-content:space-between; margin-top:4px;">
+            <span class="muted" style="font-size:12px;">观众点单队列（{{ (state.widgets?.asmr?.queue || []).length }}）</span>
+            <button v-if="(state.widgets?.asmr?.queue || []).length > 0" class="btn btn-sm btn-gold" @click="api('/api/widgets/asmr', { method: 'POST', body: JSON.stringify({ action: 'next' }) })">
+              切换下一个点单
+            </button>
           </div>
         </div>
 

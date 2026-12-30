@@ -148,12 +148,25 @@
 
 .spotlight-card {
   position: relative;
+  background-image: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), rgba(92, 200, 255, 0.12), transparent 65%);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
 }
 .spotlight-card:hover {
   transform: translateY(-2px);
   border-color: rgba(155, 228, 255, 0.45);
   box-shadow: 0 14px 36px rgba(6, 12, 28, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.page-spring-enter-active,
+.page-spring-leave-active {
+  transition: opacity 170ms cubic-bezier(0.22, 1, 0.36, 1), transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page-spring-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.99);
+}
+.page-spring-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.99);
 }
 
 .holo-foil {

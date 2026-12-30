@@ -13,6 +13,14 @@ const roomInput = ref(state.settings?.room_id || '')
 const busy = ref(false)
 const origin = location.origin
 
+async function applyQuickProfile(preset: string, tier: string) {
+  try {
+    await api('/api/settings', { method: 'PUT', body: JSON.stringify({ render_tier: tier }) })
+    await api('/api/presets/apply', { method: 'POST', body: JSON.stringify({ preset }) })
+    showToast('已应用开播场景与画质预设！')
+  } catch (e: any) { showToast(e.message) }
+}
+
 watch(() => props.open, (v) => {
   if (v) step.value = 1
 })
@@ -87,6 +95,13 @@ function goFullGuide() {
           <div class="info-box">
             <div style="font-size:12px;color:var(--text-muted);">当前已加载视觉主题包</div>
             <div style="font-size:15px;font-weight:800;margin-top:4px;">🎨 {{ state.theme_pack?.name || '深海磨砂' }}</div>
+          </div>
+          <div style="font-size:12.5px; font-weight:800;">⚡ 1 秒选择你的主力开播类型：</div>
+          <div class="grid-2" style="gap:8px;">
+            <button class="btn btn-sm" @click="applyQuickProfile('singing', 'balanced')">🎤 歌回主播（黑胶+节拍）</button>
+            <button class="btn btn-sm" @click="applyQuickProfile('radio', 'eco')">🌙 杂谈/电台（核显轻量）</button>
+            <button class="btn btn-sm" @click="applyQuickProfile('arcade', 'balanced')">🕹️ 弹幕游戏（13款游乐场）</button>
+            <button class="btn btn-sm" @click="applyQuickProfile('birthday', 'cinema')">🎂 庆典大航海（旗舰光效）</button>
           </div>
         </div>
 

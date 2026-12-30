@@ -6,12 +6,18 @@ import CelebrationStage from '../components/CelebrationStage.vue'
 import VfxCinemaStage from '../components/VfxCinemaStage.vue'
 import VrmMascotStage from '../components/VrmMascotStage.vue'
 import StudioIcon from '../components/StudioIcon.vue'
+import FluidAuroraBg from '../components/FluidAuroraBg.vue'
+import ScratchCardStage from '../components/ScratchCardStage.vue'
+import SwipeReviewStage from '../components/SwipeReviewStage.vue'
+import SpinWheelStage from '../components/SpinWheelStage.vue'
+import { beatState, ensureBeatLoop } from '../vfx/audioBeat'
 import {
   chatFeed,
   onActionFeedback,
   onAnnouncerNotice,
   onEmotePop,
   onGiftTrigger,
+  onMascotProp,
   onPanicClear,
   playChime,
   scFeed,
@@ -95,13 +101,35 @@ const showGiftLayer = computed(() => !props.mode || props.mode === 'auto' || pro
 const showNoticeLayer = computed(() => !props.mode || props.mode === 'auto')
 let offPanic: (() => void) | null = null
 let offEmote: (() => void) | null = null
+let offProp: (() => void) | null = null
 
 const mascotCheerSignal = ref(0)
 const mascotPetSignal = ref(0)
+const mascotPropSignal = ref(0)
+const mascotPropKind = ref('milktea')
+const mascotBubbleText = ref('')
 const activeVrmUrl = computed(() => {
   const custom = state.settings?.custom_vrm_file
   if (custom) return `/media/${custom}`
+  const models = state.theme_pack?.vrm_models || []
+  const selId = state.settings?.mascot_vrm_id
+  if (selId && models.length) {
+    const found = models.find((m: any) => m.id === selId)
+    if (found?.url) return found.url
+  }
   return state.theme_pack?.vrm_url || ''
+})
+const realmStyle = computed(() => {
+  const realms = state.theme_pack?.realms || []
+  const rid = state.settings?.theme_realm
+  const found = realms.find((r: any) => r.id === rid) || realms[0]
+  const pal = found?.palette || state.theme_pack?.palette || {}
+  const style: Record<string, string> = {}
+  if (pal.accent) style['--accent'] = pal.accent
+  if (pal.accent_soft) style['--accent-soft'] = pal.accent_soft
+  if (pal.accent_alt) style['--accent-alt'] = pal.accent_alt
+  if (pal.gold) style['--gold'] = pal.gold
+  return style
 })
 const showDockMascot = computed(() => {
   if (!state.settings?.overlay_mascot_enabled) return false
@@ -228,6 +256,8 @@ const effectiveView = computed(() => {
   if (pref !== 'auto') return pref
   if (['collecting', 'drawing', 'completed'].includes(state.raffle?.state)) return 'raffle'
   if (['active', 'ended'].includes(state.poll?.state)) return 'poll'
+  if (state.scratch?.active) return 'scratch'
+  if (state.review?.current) return 'review'
   if (state.marshmallow?.active_card) return 'marshmallow'
   if (state.quiz?.state === 'active' || state.quiz?.state === 'revealed') return 'game:quiz'
   if (state.draw?.results?.length || state.draw?.groups?.length) return 'draw'
@@ -370,6 +400,12 @@ onMounted(() => {
       emotePops.value = emotePops.value.filter((x) => x.id !== pop.id)
     }, 2800)
   })
+  offProp = onMascotProp((prop) => {
+    mascotPropKind.value = prop.kind
+    mascotBubbleText.value = prop.text
+    mascotPropSignal.value++
+  })
+  ensureBeatLoop(state.settings?.audio_beat_enabled !== false)
   offNotice = onAnnouncerNotice((n) => {
     if (!showNoticeLayer.value) return
     pendingNotices.push(n)
@@ -398,6 +434,7 @@ onUnmounted(() => {
   document.body.classList.remove('overlay-body')
   if (offGift) offGift()
   if (offEmote) offEmote()
+  if (offProp) offProp()
   if (offNotice) offNotice()
   if (offFeedback) offFeedback()
   if (offPanic) offPanic()
@@ -415,14 +452,19 @@ onUnmounted(() => {
   <div v-if="state.panic_active" class="overlay-root" />
 
   <!-- Dedicated 3D VRM Mascot Stage (/overlay/mascot) -->
-  <div v-else-if="mode === 'mascot'" class="overlay-root" :class="{ 'preview-studio-bg': isPreviewBg }">
+  <div v-else-if="mode === 'mascot'" class="overlay-root" :class="{ 'preview-studio-bg': isPreviewBg }" :style="realmStyle">
     <div v-if="isPreviewBg" class="preview-live-badge">LIVE · 3D VRM 互动桌宠独立源</div>
     <VrmMascotStage
       :vrm-url="activeVrmUrl"
       mode="standalone"
+      :camera-preset="state.settings?.mascot_camera || 'full'"
       :singing="Boolean(state.songs?.current_song)"
       :cheer-signal="mascotCheerSignal"
       :pet-signal="mascotPetSignal"
+      :prop-signal="mascotPropSignal"
+      :prop-kind="mascotPropKind"
+      :bubble-text="mascotBubbleText"
+      :beat-energy="beatState.energy"
       :hype-fever="Boolean(state.hype?.fever)"
       :anim-on="animOn"
     />
@@ -490,17 +532,46 @@ onUnmounted(() => {
     />
   </div>
 
+  <!-- ASMR Sanctuary Status Pill (/overlay/asmr) -->
+  <div v-else-if="mode === 'asmr'" class="overlay-root" :class="{ 'preview-studio-bg': isPreviewBg }" :style="realmStyle">
+    <div v-if="isPreviewBg" class="preview-live-badge">LIVE · 深夜助眠状态签</div>
+    <div class="ov-card" style="min-width:480px;max-width:580px;background:rgba(8,12,26,0.78);border:1px solid rgba(155,228,255,0.28);box-shadow:0 12px 36px rgba(92,200,255,0.12);">
+      <div class="ov-head" style="justify-content:space-between;">
+        <span class="ov-pill" style="background:rgba(92,200,255,0.14);color:#9be4ff;">🎧 {{ state.widgets?.asmr?.mic_label || '双耳收音中' }}</span>
+        <span class="ov-timer" style="font-size:12px;color:#94a3b8;">发「点单 触发音」排麦</span>
+      </div>
+      <div style="font-size:24px;font-weight:800;color:#e2e8f0;margin:8px 0 4px;">
+        当前触发音：{{ state.widgets?.asmr?.current_trigger || '温柔轻语' }}
+      </div>
+      <div style="font-size:13px;color:#93aed3;">{{ state.widgets?.asmr?.mood_note || '调低亮度 · 安心入睡 ✨' }}</div>
+      <div v-if="(state.widgets?.asmr?.queue || []).length > 0" style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);font-size:12.5px;color:#cbd5e1;">
+        下一位点单：<strong style="color:#fde68a;">{{ state.widgets.asmr.queue[0].user_name }}</strong> · {{ state.widgets.asmr.queue[0].trigger }}
+      </div>
+    </div>
+  </div>
+
   <!-- Goal Progress Bar Widget (/overlay/goal) -->
-  <div v-else-if="mode === 'goal'" class="overlay-root" :class="{ 'light-ov': isLightOverlay }">
-    <div class="ov-card" style="min-width:440px;">
+  <div v-else-if="mode === 'goal'" class="overlay-root" :class="{ 'light-ov': isLightOverlay, 'preview-studio-bg': isPreviewBg }" :style="realmStyle">
+    <div v-if="isPreviewBg" class="preview-live-badge">LIVE · 阶梯目标进度条</div>
+    <div class="ov-card" style="min-width:520px;">
       <div class="ov-head">
         <span class="ov-pill">🎯 {{ state.widgets?.goal?.title || '直播目标' }}</span>
         <span class="ov-timer tabular">{{ state.widgets?.goal?.current || 0 }} / {{ state.widgets?.goal?.target || 30 }} {{ state.widgets?.goal?.unit || '' }}</span>
       </div>
-      <div style="height:12px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;margin:6px 0;">
-        <div :style="{ width: Math.min(100, Math.round(((state.widgets?.goal?.current || 0) / Math.max(1, state.widgets?.goal?.target || 1)) * 100)) + '%', height: '100%', borderRadius: '999px', background: 'linear-gradient(90deg, #5CC8FF, #8B8BFF)', transition: 'width 0.35s ease' }" />
+      <div style="height:14px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;margin:8px 0;">
+        <div :style="{ width: Math.min(100, Math.round(((state.widgets?.goal?.current || 0) / Math.max(1, state.widgets?.goal?.target || 1)) * 100)) + '%', height: '100%', borderRadius: '999px', background: 'linear-gradient(90deg, var(--accent, #5CC8FF), var(--accent-alt, #8B8BFF))', transition: 'width 0.35s ease' }" />
       </div>
-      <div v-if="state.widgets?.goal?.milestone_text" class="ov-sub">{{ state.widgets.goal.milestone_text }}</div>
+      <div v-if="(state.widgets?.goal?.milestones || []).length > 0" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <span
+          v-for="m in state.widgets.goal.milestones"
+          :key="m.target"
+          style="font-size:11.5px;padding:3px 10px;border-radius:999px;border:1px solid rgba(155,228,255,0.28);"
+          :style="(state.widgets?.goal?.current || 0) >= m.target ? 'background:rgba(92,200,255,0.22);color:#9be4ff;font-weight:700;' : 'background:rgba(255,255,255,0.05);color:#94a3b8;'"
+        >
+          {{ (state.widgets?.goal?.current || 0) >= m.target ? '✓ ' : '' }}{{ m.label }}
+        </span>
+      </div>
+      <div v-else-if="state.widgets?.goal?.milestone_text" class="ov-sub">{{ state.widgets.goal.milestone_text }}</div>
     </div>
   </div>
 
@@ -519,7 +590,7 @@ onUnmounted(() => {
   </div>
 
   <!-- Main Stage Overlay (/overlay and per-widget overlays) -->
-  <div v-else class="overlay-root" :class="[`ov-pos-${overlayPosition}`, { 'no-anim': !animOn, 'light-ov': isLightOverlay, 'quiet-mode': quietMode, 'preview-studio-bg': isPreviewBg, 'hype-fever-frame': state.hype?.fever }]" :style="{ transform: `scale(${scale})`, transformOrigin: 'center center', '--ov-card-w': overlayCardWidth + 'px' }">
+  <div v-else class="overlay-root" :class="[`ov-pos-${overlayPosition}`, { 'no-anim': !animOn, 'light-ov': isLightOverlay, 'quiet-mode': quietMode, 'preview-studio-bg': isPreviewBg, 'hype-fever-frame': state.hype?.fever }]" :style="{ ...realmStyle, transform: `scale(${scale})`, transformOrigin: 'center center', '--ov-card-w': overlayCardWidth + 'px' }">
     <div v-if="isPreviewBg" class="preview-live-badge">LIVE · OBS 1920×1080 透明叠加预览</div>
     <canvas ref="fxCanvas" class="fx-canvas" />
 
@@ -540,9 +611,14 @@ onUnmounted(() => {
       v-if="showDockMascot"
       :vrm-url="activeVrmUrl"
       mode="dock"
+      :camera-preset="state.settings?.mascot_camera || 'full'"
       :singing="Boolean(state.songs?.current_song)"
       :cheer-signal="mascotCheerSignal"
       :pet-signal="mascotPetSignal"
+      :prop-signal="mascotPropSignal"
+      :prop-kind="mascotPropKind"
+      :bubble-text="mascotBubbleText"
+      :beat-energy="beatState.energy"
       :hype-fever="Boolean(state.hype?.fever)"
       :anim-on="animOn"
     />
@@ -552,6 +628,7 @@ onUnmounted(() => {
       :anim-on="animOn"
       :quiet-mode="quietMode"
       :sound-volume="state.settings?.sound_volume ?? 0.6"
+      :render-tier="state.settings?.render_tier || 'balanced'"
     />
 
     <!-- Check-in / Welcome / Command Help Toast Layer -->
@@ -603,31 +680,55 @@ onUnmounted(() => {
         <div v-if="state.raffle.state !== 'completed'" class="ov-sub tabular">当前已有 {{ state.raffle.participant_count }} 人参与</div>
       </div>
 
-      <!-- Song Request Widget (/overlay/songs) -->
-      <div v-else-if="effectiveView === 'songs'" class="anime-card border-beam" style="min-width:480px; text-align:left;">
-        <div class="ov-head" style="justify-content:space-between;">
-          <span class="anime-pill"><StudioIcon name="songs" :size="16" /> 歌回点歌单</span>
-          <span class="ov-timer tabular">待唱 {{ state.songs?.queue?.length || 0 }}</span>
-        </div>
-        <div v-if="state.songs?.current_song" class="vinyl-now-row">
-          <div class="vinyl-disc" />
-          <div style="min-width:0; flex:1;">
-            <div class="muted" style="font-size:12px; display:flex; align-items:center; gap:6px;">
-              <span class="eq-bars" aria-hidden="true"><i/><i/><i/><i/></span> NOW PLAYING
+      <!-- ScratchCard (/overlay/scratch) -->
+      <ScratchCardStage
+        v-else-if="effectiveView === 'scratch'"
+        :scratch="state.scratch"
+        :anim-on="animOn"
+      />
+
+      <!-- SwipeReview (/overlay/review) -->
+      <SwipeReviewStage
+        v-else-if="effectiveView === 'review'"
+        :review="state.review"
+      />
+
+      <!-- Song Request Widget (/overlay/songs & /overlay/stage) -->
+      <template v-else-if="effectiveView === 'songs' || effectiveView === 'stage'">
+        <FluidAuroraBg
+          v-if="state.settings?.fluid_bg_enabled !== false"
+          :energy="beatState.energy"
+          :fever="Boolean(state.hype?.fever)"
+          :render-tier="state.settings?.render_tier || 'balanced'"
+        />
+        <div class="anime-card border-beam" style="min-width:480px; text-align:left; position:relative; z-index:4;">
+          <div class="ov-head" style="justify-content:space-between;">
+            <span class="anime-pill"><StudioIcon name="songs" :size="16" /> 歌回点歌单</span>
+            <span class="ov-timer tabular">待唱 {{ state.songs?.queue?.length || 0 }}</span>
+          </div>
+          <div v-if="state.songs?.current_song" class="vinyl-now-row">
+            <div class="vinyl-disc" />
+            <div style="min-width:0; flex:1;">
+              <div class="muted" style="font-size:12px; display:flex; align-items:center; gap:6px;">
+                <span class="eq-bars" aria-hidden="true"><i/><i/><i/><i/></span> NOW PLAYING
+              </div>
+              <div style="font-size:21px; font-weight:900; margin-top:2px;">{{ state.songs.current_song.title }}</div>
+              <div class="ov-qnote">点歌：{{ state.songs.current_song.requester }}</div>
+              <div v-if="state.settings?.audio_beat_enabled !== false" class="beat-spectrum" aria-hidden="true">
+                <i v-for="(b, idx) in beatState.bars" :key="idx" :style="{ height: Math.max(4, Math.round(b * 22)) + 'px' }" />
+              </div>
             </div>
-            <div style="font-size:21px; font-weight:900; margin-top:2px;">{{ state.songs.current_song.title }}</div>
-            <div class="ov-qnote">点歌：{{ state.songs.current_song.requester }}</div>
+            <img v-if="hasStickers && state.stickers?.includes('10.png')" :src="`${stickerBase}/10.png`" style="width:52px;height:52px;object-fit:contain;" alt="" />
           </div>
-          <img v-if="hasStickers && state.stickers?.includes('10.png')" :src="`${stickerBase}/10.png`" style="width:52px;height:52px;object-fit:contain;" alt="" />
-        </div>
-        <div v-if="state.songs?.queue?.length" class="ov-queue" style="margin-top:10px;">
-          <div v-for="s in state.songs.queue.slice(0, overlayListLimit)" :key="s.id" class="ov-qrow">
-            <strong>{{ s.priority ? '⚓' : '#' + s.index }}</strong> {{ s.title }}
-            <span class="ov-qnote">· {{ s.requester }}</span>
+          <div v-if="state.songs?.queue?.length" class="ov-queue" style="margin-top:10px;">
+            <div v-for="s in state.songs.queue.slice(0, overlayListLimit)" :key="s.id" class="ov-qrow">
+              <strong>{{ s.priority ? '⚓' : '#' + s.index }}</strong> {{ s.title }}
+              <span class="ov-qnote">· {{ s.requester }}</span>
+            </div>
           </div>
+          <div class="ov-sub" style="text-align:center;">发送「{{ state.songs?.config?.keyword || '点歌' }} 歌名」点歌</div>
         </div>
-        <div class="ov-sub" style="text-align:center;">发送「{{ state.songs?.config?.keyword || '点歌' }} 歌名」点歌</div>
-      </div>
+      </template>
 
       <!-- Streamer Impression Word Cloud (/overlay/wordcloud) -->
       <div v-else-if="effectiveView === 'wordcloud'" class="ov-card" style="max-width:740px;">
@@ -709,9 +810,11 @@ onUnmounted(() => {
           <span class="anime-pill"><StudioIcon name="draw" :size="16" /> {{ state.draw.title }}</span>
         </div>
         <div v-if="state.draw.results?.length" class="draw-wheel-stage">
-          <div class="draw-wheel-ring">
-            <div class="draw-wheel-core">🎯</div>
-          </div>
+          <SpinWheelStage
+            :items="state.draw.last_items?.length ? state.draw.last_items : state.draw.results"
+            :winner="state.draw.results[0]"
+            :updated-at="state.draw.updated_at"
+          />
           <div class="ov-winner-list">
             <span v-for="(r, i) in state.draw.results" :key="i" class="ov-winner-chip holo-foil">{{ r }}</span>
           </div>
@@ -1078,6 +1181,8 @@ onUnmounted(() => {
   border: 1px solid rgba(155, 228, 255, 0.35);
 }
 .draw-wheel-stage { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 8px 0; }
+.beat-spectrum { display: flex; align-items: flex-end; gap: 3px; height: 24px; margin-top: 8px; }
+.beat-spectrum i { display: block; width: 4px; border-radius: 999px; background: linear-gradient(180deg, #fde68a, #5cc8ff); transition: height 75ms ease; }
 .draw-wheel-ring {
   width: 82px; height: 82px; border-radius: 50%;
   background: conic-gradient(#5cc8ff 0 60deg, #f472b6 60deg 120deg, #fde68a 120deg 180deg, #8b8bff 180deg 240deg, #34d399 240deg 300deg, #fb7185 300deg 360deg);

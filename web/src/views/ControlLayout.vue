@@ -7,11 +7,13 @@ import OnboardingGuide from '../components/OnboardingGuide.vue'
 import CommandPalette from '../components/CommandPalette.vue'
 import StudioIcon from '../components/StudioIcon.vue'
 import RollingNumber from '../components/RollingNumber.vue'
+import PreFlightModal from '../components/PreFlightModal.vue'
 
 const route = useRoute()
 const simOpen = ref(false)
 const guideOpen = ref(localStorage.getItem('chat_arcade_onboarded_v4') !== '1' && new URLSearchParams(location.search).get('guide') !== '0')
 const paletteOpen = ref(false)
+const preflightOpen = ref(false)
 const pageHelpOpen = ref(false)
 const dockMode = ref(new URLSearchParams(location.search).get('dock') === '1')
 const desktopMode = ref(false)
@@ -55,6 +57,8 @@ const navGroups = [
       { to: '/raffle', label: '弹幕抽奖', icon: 'raffle', badge: () => (state.raffle?.state === 'collecting' ? state.raffle?.participant_count || 0 : 0) },
       { to: '/poll', label: '弹幕投票', icon: 'poll', badge: () => (state.poll?.state === 'active' ? state.poll?.total_votes || 0 : 0) },
       { to: '/draw', label: '随机抽签', icon: 'draw', badge: () => 0 },
+      { to: '/scratch', label: '弹幕刮刮乐', icon: 'celebration', badge: () => (state.scratch?.active ? 1 : 0) },
+      { to: '/review', label: '滑卡评鉴', icon: 'stamp', badge: () => (state.review?.queue?.length || 0) + (state.review?.current ? 1 : 0) },
       { to: '/queue', label: '弹幕排队', icon: 'queue', badge: () => state.queue?.total || 0 },
     ],
   },
@@ -157,6 +161,58 @@ function onGlobalKey(e: KeyboardEvent) {
   }
 }
 
+const realmStyle = computed(() => {
+  const realms = state.theme_pack?.realms || []
+  const rid = state.settings?.theme_realm
+  const found = realms.find((r: any) => r.id === rid) || realms[0]
+  const pal = found?.palette || state.theme_pack?.palette || {}
+  const style: Record<string, string> = {}
+  if (pal.accent) style['--accent'] = pal.accent
+  if (pal.accent_soft) style['--accent-soft'] = pal.accent_soft
+  if (pal.accent_alt) style['--accent-alt'] = pal.accent_alt
+  if (pal.gold) style['--gold'] = pal.gold
+  return style
+})
+
+const activeRealmLabel = computed(() => {
+  const realms = state.theme_pack?.realms || []
+  if (realms.length <= 1) return ''
+  const rid = state.settings?.theme_realm
+  const found = realms.find((r: any) => r.id === rid) || realms[0]
+  return found?.name || ''
+})
+
+async function cycleThemeRealm() {
+  const realms = state.theme_pack?.realms || []
+  if (realms.length <= 1) return
+  const curId = state.settings?.theme_realm || realms[0]?.id
+  const idx = realms.findIndex((r: any) => r.id === curId)
+  const nxt = realms[(idx + 1) % realms.length]
+  try {
+    await api('/api/settings', { method: 'PUT', body: JSON.stringify({ theme_realm: nxt.id }) })
+    showToast(`已切换主题域：${nxt.name}`)
+  } catch (e: any) { showToast(e.message) }
+}
+
+async function cycleRenderTier() {
+  const order = ['eco', 'balanced', 'cinema']
+  const cur = state.settings?.render_tier || 'balanced'
+  const nxt = order[(order.indexOf(cur) + 1) % order.length]
+  try {
+    await api('/api/settings', { method: 'PUT', body: JSON.stringify({ render_tier: nxt }) })
+    const lbl = { eco: '核显轻量', balanced: '均衡画质', cinema: '旗舰光效' }[nxt]
+    showToast(`已切换渲染档位：${lbl}`)
+  } catch (e: any) { showToast(e.message) }
+}
+
+function onShellPointerMove(e: PointerEvent) {
+  const card = (e.target as HTMLElement | null)?.closest('.spotlight-card') as HTMLElement | null
+  if (!card) return
+  const r = card.getBoundingClientRect()
+  card.style.setProperty('--mx', `${e.clientX - r.left}px`)
+  card.style.setProperty('--my', `${e.clientY - r.top}px`)
+}
+
 async function quitDesktop() {
   if (!window.confirm('确认完全退出 Chat Arcade 桌面程序并停止本地服务吗？')) return
   try {
@@ -176,7 +232,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 </script>
 
 <template>
-  <div class="shell" :class="{ compact: dockMode }">
+  <div class="shell" :class="{ compact: dockMode }" :style="realmStyle" @pointermove="onShellPointerMove">
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-dot" aria-hidden="true">
@@ -251,6 +307,15 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
           <button class="btn btn-sm" @click="paletteOpen = true" title="全局快捷搜索 (Ctrl+K)">
             <StudioIcon name="search" :size="14" /> 搜索 <code style="font-size:10px;opacity:0.7;">Ctrl+K</code>
           </button>
+          <button class="btn btn-sm" @click="preflightOpen = true" title="开播前 10 秒全链路自检">
+            <StudioIcon name="checkin" :size="14" /> 自检
+          </button>
+          <button v-if="activeRealmLabel" class="btn btn-sm" @click="cycleThemeRealm" title="点击切换主题双域配色">
+            🎨 {{ activeRealmLabel }}
+          </button>
+          <button class="btn btn-sm" @click="cycleRenderTier" title="点击切换渲染画质档位（核显/均衡/旗舰）">
+            {{ state.settings?.render_tier === 'cinema' ? '✨ 旗舰' : state.settings?.render_tier === 'eco' ? '🍃 核显' : '⚡ 均衡' }}
+          </button>
           <button class="btn btn-sm" @click="quickHighlight" title="记录高能切片时间戳 (Ctrl+Shift+M)">
             <StudioIcon name="highlight" :size="14" /> 打点
           </button>
@@ -300,13 +365,18 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
             <div><b>观众弹幕：</b><code>{{ currentHelp.cmds }}</code> · <b>提示：</b>{{ currentHelp.tip }}</div>
           </div>
         </div>
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <transition name="page-spring" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
       </main>
     </div>
 
     <SimulatorDrawer :open="simOpen" @close="simOpen = false" />
     <OnboardingGuide :open="guideOpen" @close="guideOpen = false" />
     <CommandPalette :open="paletteOpen" @close="paletteOpen = false" @open-guide="guideOpen = true" />
+    <PreFlightModal :open="preflightOpen" @close="preflightOpen = false" />
   </div>
 </template>
 

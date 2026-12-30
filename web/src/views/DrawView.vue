@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { api, showToast, state } from '../api'
 import { Dices, Users, Save, Trash2 } from 'lucide-vue-next'
+
+const themeWheelPresets = computed(() => state.theme_pack?.wheel_presets || [])
 
 const title = ref('趣味抽签')
 const itemsText = ref('猫耳撒娇十秒\n清唱一小段副歌\n给直播间比大爱心\n喝一口水休息一下\n夸夸一位弹幕观众')
@@ -69,9 +71,15 @@ async function clearObs() {
   <div class="grid-2">
     <section class="card">
       <div class="card-title"><Dices :size="18" /> 随机抽签 / 随机分组</div>
+      <div v-if="themeWheelPresets.length" class="row" style="gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+        <button v-for="wp in themeWheelPresets" :key="wp.name" class="btn btn-sm" @click="title = wp.name; itemsText = (wp.items || []).join('\n')">✨ {{ wp.name }}</button>
+      </div>
       <div class="field" style="margin-bottom:10px;">
         <label>标题</label>
         <input v-model="title" class="input" />
+      </div>
+      <div v-if="themeWheelPresets.length" class="row" style="gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+        <button v-for="wp in themeWheelPresets" :key="wp.name" class="btn btn-sm" @click="title = wp.name; itemsText = (wp.items || []).join('\n')">✨ {{ wp.name }}</button>
       </div>
       <div class="field" style="margin-bottom:10px;">
         <label>候选列表（每行一项，可用于点名、节目、小惩罚）</label>

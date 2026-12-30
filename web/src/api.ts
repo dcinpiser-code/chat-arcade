@@ -74,7 +74,7 @@ export interface GamePlugin {
 }
 
 export const state = reactive<Record<string, any>>({
-  version: '11.0.0',
+  version: '12.0.0',
   panic_active: false,
   theme_pack: {
     id: 'default',
@@ -105,6 +105,12 @@ export const state = reactive<Record<string, any>>({
     overlay_mascot_enabled: true,
     overlay_emote_pops: true,
     custom_vrm_file: '',
+    render_tier: 'balanced',
+    mascot_camera: 'full',
+    mascot_lip_sync: false,
+    mascot_vrm_list: [] as string[],
+    audio_beat_enabled: true,
+    fluid_bg_enabled: true,
     active_view: 'auto',
     active_game_id: 'claw',
     overlay_idle_banner: '发送弹幕一起玩吧 ✨',
@@ -134,7 +140,9 @@ export const state = reactive<Record<string, any>>({
   adapters: {},
   stats: { total_events: 0, dropped_duplicates: 0, ws_clients: 0, game_ws_clients: 0 },
   raffle: { state: 'idle', config: {}, participant_count: 0, participants_preview: [], winners: [], reroll_logs: [], history: [] },
-  draw: { mode: 'pick', title: '随机抽签', results: [], groups: [], presets: [] },
+  draw: { mode: 'pick', title: '随机抽签', last_items: [] as string[], results: [], groups: [], presets: [] },
+  scratch: { active: false, title: '神秘星光刮刮乐', prize_text: '', prize_sub: '', grid_cols: 5, grid_rows: 4, cells: [] as boolean[], strokes: [] as any[], cleared_pct: 0, revealed: false, contributors: [] as string[], presets: [] as any[] },
+  review: { title: '粉丝投稿 · 左右滑卡评鉴', left_label: '下次一定', right_label: '神作入库', current: null as any, queue: [] as any[], votes_left: 0, votes_right: 0, approved: [] as any[], passed_count: 0, last_swipe: null as any },
   poll: { state: 'idle', question: '', options: [], total_votes: 0, allow_change_vote: true },
   queue: { enabled: false, keyword: '排队', max_size: 50, total: 0, done_count: 0, items: [] },
   songs: { config: { enabled: false, keyword: '点歌', guard_priority: true }, current_song: null, queue: [], sung_count: 0, sung_history: [] },
@@ -294,6 +302,15 @@ const noticeListeners: Array<(n: AnnouncerNotice) => void> = []
 const feedbackListeners: Array<(fb: { module: string; text: string }) => void> = []
 const panicListeners: Array<() => void> = []
 const emotePopListeners: Array<(pop: { id: string; key: string; user_name: string; text: string; emote_url: string }) => void> = []
+const mascotPropListeners: Array<(prop: { id: string; kind: string; user_name: string; text: string }) => void> = []
+
+export function onMascotProp(fn: (prop: { id: string; kind: string; user_name: string; text: string }) => void) {
+  mascotPropListeners.push(fn)
+  return () => {
+    const idx = mascotPropListeners.indexOf(fn)
+    if (idx >= 0) mascotPropListeners.splice(idx, 1)
+  }
+}
 
 export function onEmotePop(fn: (pop: { id: string; key: string; user_name: string; text: string; emote_url: string }) => void) {
   emotePopListeners.push(fn)
@@ -378,6 +395,8 @@ export function connectWs() {
         for (const fn of feedbackListeners) fn(msg.data)
       } else if (msg.type === 'emote_pop') {
         for (const fn of emotePopListeners) fn(msg.data)
+      } else if (msg.type === 'mascot_prop') {
+        for (const fn of mascotPropListeners) fn(msg.data)
       } else if (msg.type === 'panic_clear') {
         chatFeed.splice(0, chatFeed.length)
         scFeed.splice(0, scFeed.length)

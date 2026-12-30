@@ -2,7 +2,7 @@
     [ValidateSet("oss", "custom")]
     [string]$Edition = "oss",
     [string]$ThemePack = "",
-    [string]$Version = "11.0.0"
+    [string]$Version = "12.0.0"
 )
 
 $ErrorActionPreference = "Stop"

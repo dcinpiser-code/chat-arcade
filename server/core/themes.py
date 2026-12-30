@@ -19,6 +19,8 @@ _VALID_PACK_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,40}$")
 _STICKER_EXTS = {".png", ".gif", ".webp", ".svg"}
 _VRM_EXTS = {".vrm", ".glb"}
 _EMOTE_EXTS = {".gif", ".webp", ".png"}
+_CARD_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+_VIDEO_EXTS = {".mp4", ".webm"}
 MAX_THEME_ZIP_BYTES = 80 * 1024 * 1024
 
 BUILTIN_DEFAULT_PACK: dict[str, Any] = {
@@ -71,9 +73,21 @@ BUILTIN_DEFAULT_PACK: dict[str, Any] = {
     "has_stickers": False,
     "private_pack": False,
     "vrm_url": "",
+    "vrm_models": [],
+    "cards": [],
+    "cards_base_url": "",
+    "videos_base_url": "",
+    "realms": [],
+    "tagline": "",
+    "asmr_defaults": {},
+    "goal_milestones": [],
     "emotes": [],
     "emotes_base_url": "",
     "emote_map": {},
+    "emote_keywords": {},
+    "scratch_presets": [],
+    "wheel_presets": [],
+    "review_presets": [],
 }
 
 
@@ -106,6 +120,22 @@ class ThemePackManager:
             return []
         return sorted(
             p.name for p in edir.iterdir() if p.is_file() and p.suffix.lower() in _EMOTE_EXTS
+        )
+
+    def _list_cards(self, pack_dir: Path) -> list[str]:
+        cdir = pack_dir / "cards"
+        if not cdir.is_dir():
+            return []
+        return sorted(
+            p.name for p in cdir.iterdir() if p.is_file() and p.suffix.lower() in _CARD_EXTS
+        )
+
+    def _list_videos(self, pack_dir: Path) -> list[str]:
+        vdir = pack_dir / "videos"
+        if not vdir.is_dir():
+            return []
+        return sorted(
+            p.name for p in vdir.iterdir() if p.is_file() and p.suffix.lower() in _VIDEO_EXTS
         )
 
     def _load_pack_dir(self, pack_dir: Path) -> dict[str, Any] | None:
@@ -144,6 +174,70 @@ class ThemePackManager:
         chosen_vrm = req_vrm if req_vrm in vrms else (vrms[0] if vrms else "")
         merged["vrm_file"] = chosen_vrm
         merged["vrm_url"] = f"/themes/{pack_id}/vrm/{chosen_vrm}" if chosen_vrm else ""
+
+        raw_vrm_models = raw.get("vrm_models") if isinstance(raw.get("vrm_models"), list) else []
+        vrm_models: list[dict[str, Any]] = []
+        for item in raw_vrm_models:
+            if not isinstance(item, dict):
+                continue
+            fname = str(item.get("file") or "").strip()
+            if fname and fname in vrms:
+                vrm_models.append({
+                    "id": str(item.get("id") or fname).strip(),
+                    "name": str(item.get("name") or fname).strip(),
+                    "tag": str(item.get("tag") or "").strip(),
+                    "file": fname,
+                    "url": f"/themes/{pack_id}/vrm/{fname}",
+                })
+        if not vrm_models and chosen_vrm:
+            vrm_models.append({
+                "id": "default",
+                "name": merged["labels"].get("mascot_name", "默认模型"),
+                "tag": "3D",
+                "file": chosen_vrm,
+                "url": merged["vrm_url"],
+            })
+        merged["vrm_models"] = vrm_models
+
+        card_files = self._list_cards(pack_dir)
+        merged["cards_base_url"] = f"/themes/{pack_id}/cards" if card_files else ""
+        video_files = self._list_videos(pack_dir)
+        merged["videos_base_url"] = f"/themes/{pack_id}/videos" if video_files else ""
+        raw_cards = raw.get("cards") if isinstance(raw.get("cards"), list) else []
+        cards: list[dict[str, Any]] = []
+        for item in raw_cards:
+            if not isinstance(item, dict):
+                continue
+            fname = str(item.get("file") or "").strip()
+            if fname and fname in card_files:
+                vname = str(item.get("video") or "").strip()
+                c_obj: dict[str, Any] = {
+                    "id": str(item.get("id") or fname).strip(),
+                    "title": str(item.get("title") or fname).strip(),
+                    "series": str(item.get("series") or "").strip(),
+                    "rarity": str(item.get("rarity") or "SR").strip(),
+                    "quote": str(item.get("quote") or "").strip(),
+                    "file": fname,
+                    "url": f"/themes/{pack_id}/cards/{fname}",
+                }
+                if vname and vname in video_files:
+                    c_obj["video_url"] = f"/themes/{pack_id}/videos/{vname}"
+                cards.append(c_obj)
+        merged["cards"] = cards
+        if isinstance(raw.get("tagline"), str):
+            merged["tagline"] = raw["tagline"]
+        if isinstance(raw.get("asmr_defaults"), dict):
+            merged["asmr_defaults"] = raw["asmr_defaults"]
+        if isinstance(raw.get("goal_milestones"), list):
+            merged["goal_milestones"] = raw["goal_milestones"]
+
+        if isinstance(raw.get("realms"), list):
+            merged["realms"] = [r for r in raw["realms"] if isinstance(r, dict) and r.get("id") and isinstance(r.get("palette"), dict)]
+        if isinstance(raw.get("emote_keywords"), dict):
+            merged["emote_keywords"] = {str(k): str(v) for k, v in raw["emote_keywords"].items() if k and v}
+        for pk in ("scratch_presets", "wheel_presets", "review_presets"):
+            if isinstance(raw.get(pk), list):
+                merged[pk] = [x for x in raw[pk] if isinstance(x, dict)]
 
         emotes = self._list_emotes(pack_dir)
         merged["emotes"] = emotes
@@ -204,6 +298,12 @@ class ThemePackManager:
 
     def resolve_emote(self, pack_id: str, filename: str) -> Path | None:
         return self._resolve_asset(pack_id, "emotes", filename, _EMOTE_EXTS)
+
+    def resolve_card(self, pack_id: str, filename: str) -> Path | None:
+        return self._resolve_asset(pack_id, "cards", filename, _CARD_EXTS)
+
+    def resolve_video(self, pack_id: str, filename: str) -> Path | None:
+        return self._resolve_asset(pack_id, "videos", filename, _VIDEO_EXTS)
 
     def _resolve_asset(self, pack_id: str, subdir: str, filename: str, allowed_exts: set[str]) -> Path | None:
         if not _VALID_PACK_ID_RE.match(pack_id) or pack_id.startswith("_"):

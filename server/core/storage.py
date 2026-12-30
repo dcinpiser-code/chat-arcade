@@ -32,6 +32,14 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "overlay_mascot_enabled": True,
     "overlay_emote_pops": True,
     "custom_vrm_file": "",
+    "render_tier": "balanced",  # "eco" | "balanced" | "cinema"
+    "mascot_camera": "full",  # "full" | "bust" | "peek"
+    "mascot_vrm_id": "",
+    "theme_realm": "",
+    "mascot_lip_sync": False,
+    "mascot_vrm_list": [],
+    "audio_beat_enabled": True,
+    "fluid_bg_enabled": True,
     "close_to_tray": True,
     "overlay_style": "celestial_dark",  # "celestial_dark" | "frosted_light"
     "active_view": "auto",  # "auto" | "raffle" | "draw" | "poll" | "queue" | "songs" | "wordcloud" | "game:<id>" | "idle"

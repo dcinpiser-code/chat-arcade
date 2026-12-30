@@ -25,6 +25,7 @@ const props = defineProps<{
   animOn?: boolean
   quietMode?: boolean
   soundVolume?: number
+  renderTier?: string
 }>()
 
 const glCanvasRef = ref<HTMLCanvasElement | null>(null)
@@ -66,8 +67,26 @@ const isGuardPass = computed(() =>
 
 const guardEmoteUrl = computed(() => {
   const pack = state.theme_pack || {}
-  const fname = pack.emote_map?.clap || pack.emote_map?.love
+  const em = pack.emote_map || {}
+  const eff = activeEffect.value
+  let fname = ''
+  if (eff === 'royal_governor') fname = em.boss || em.arrive || em.clap
+  else if (eff === 'royal_admiral') fname = em.cool || em.love || em.clap
+  else if (eff === 'royal_captain') fname = em.heart || em.love || em.clap
+  else if (eff === 'sc_spotlight') fname = em.cool || em.spark || em.love
+  else if (eff === 'gacha_ssr') fname = em.scream || em.arrive || em.spark
+  else if (eff === 'combo_toast') fname = em.laugh || em.nice || em.clap
+  else fname = em.clap || em.love
   return fname && pack.emotes_base_url ? `${pack.emotes_base_url}/${fname}` : ''
+})
+
+const featuredCard = computed(() => {
+  const cards = state.theme_pack?.cards || []
+  if (!cards.length) return null
+  const eff = activeEffect.value
+  let idx = 0
+  for (let i = 0; i < eff.length; i++) idx = (idx * 31 + eff.charCodeAt(i)) % cards.length
+  return cards[idx] || cards[0]
 })
 
 const tierBadge = computed(() => {
@@ -83,6 +102,72 @@ const tierBadge = computed(() => {
   }
   return map[activeEffect.value] || '★ EXCLUSIVE GIFT · 专属祈愿 ★'
 })
+
+function createHolyPillarShader(colorHex: number): THREE.Mesh {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(colorHex) } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform float uTime; uniform vec3 uColor; varying vec2 vUv;
+      void main(){
+        float radial = 1.0 - abs(vUv.x - 0.5) * 2.0;
+        float streak = 0.65 + 0.35 * sin(vUv.x * 28.0 + uTime * 5.0);
+        float fade = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
+        gl_FragColor = vec4(uColor, pow(radial, 2.0) * streak * fade * 0.42);
+      }
+    `,
+  })
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.5, 6.2, 24, 1, true), mat)
+  m.userData.shaderMat = mat
+  return m
+}
+
+function createSlashArcShader(colorHex: number): THREE.Mesh {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(colorHex) } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform float uTime; uniform vec3 uColor; varying vec2 vUv;
+      void main(){
+        float arc = smoothstep(0.45, 0.0, abs(vUv.y - 0.5));
+        float sweep = smoothstep(0.0, 0.4, vUv.x) * smoothstep(1.0, 0.6, vUv.x);
+        gl_FragColor = vec4(uColor, arc * sweep * 0.75);
+      }
+    `,
+  })
+  const m = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.18, 8, 48, Math.PI * 1.15), mat)
+  m.rotation.set(0.35, 0.2, -0.45)
+  m.userData.shaderMat = mat
+  return m
+}
+
+function createPainterlyShards(colorHex: number): THREE.Group {
+  const grp = new THREE.Group()
+  const mat = createToonMaterial(colorHex, 0x1e1b4b, 0.45)
+  for (let i = 0; i < 18; i++) {
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.16 + (i % 3) * 0.06, 0), mat)
+    const a = (i / 18) * Math.PI * 2
+    const r = 1.6 + (i % 4) * 0.45
+    shard.position.set(0, 0, 0)
+    gsap.to(shard.position, {
+      x: Math.cos(a) * r,
+      y: Math.sin(a) * r * 0.7 + (i % 2 === 0 ? 0.35 : -0.2),
+      z: ((i % 5) - 2) * 0.35,
+      duration: 0.75,
+      ease: 'power3.out',
+    })
+    grp.add(shard)
+  }
+  return grp
+}
 
 function createVortexShaderMesh(colorHex: number, radius = 2.4): THREE.Mesh {
   const mat = new THREE.ShaderMaterial({
@@ -306,12 +391,18 @@ function build3DSceneForTrigger(trig: GiftTrigger) {
     const helix = createSpiralRibbonMesh(0xfde68a, 2.0, 2.6, 2.0)
     const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.75 }))
     flare.scale.set(4.5, 4.5, 1)
-    const vortex = createVortexShaderMesh(0xfde68a, 2.8)
+    const vortex = createVortexShaderMesh(0xfde68a, 3.0)
     vortex.position.y = -0.88
-    g.add(ring1, ring2, vortex, flare, hero, helix)
+    const pillar = createHolyPillarShader(0xfde68a)
+    pillar.position.y = 0.8
+    const slash = createSlashArcShader(0xfb7185)
+    g.add(ring1, ring2, vortex, pillar, slash, flare, hero, helix)
+    if (camera) gsap.fromTo(camera.position, { z: 9.4 }, { z: 8.2, duration: 0.55, ease: 'power3.out' })
     gsap.fromTo(hero.scale, { x: 0.3, y: 0.3, z: 0.3 }, { x: 1, y: 1, z: 1, duration: 0.65, ease: 'back.out(1.7)' })
     updateTickFn = (t) => {
       ;(vortex.userData.vortexMat as THREE.ShaderMaterial).uniforms.uTime.value = t
+      ;(pillar.userData.shaderMat as THREE.ShaderMaterial).uniforms.uTime.value = t
+      slash.rotation.z = t * 1.1
       ring1.rotation.z = t * 0.6
       ring2.rotation.z = -t * 1.0
       helix.rotation.y = t * 1.4
@@ -327,8 +418,11 @@ function build3DSceneForTrigger(trig: GiftTrigger) {
     const r2 = withInkOutline(new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.05, 12, 48), createToonMaterial(0xa78bfa, 0x4c1d95, 0.35)))
     const r3 = withInkOutline(new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.04, 12, 48), createToonMaterial(0x7dd3fc, 0x0369a1, 0.35)))
     const helix = createSpiralRibbonMesh(0xc4b5fd, 1.9, 2.5, 2.2)
+    const pillar = createHolyPillarShader(0xa78bfa)
+    pillar.position.y = 0.6
     armillary.add(core, r1, r2, r3, helix)
-    g.add(ring, armillary)
+    g.add(ring, pillar, armillary)
+    if (camera) gsap.fromTo(camera.position, { z: 9.2 }, { z: 8.2, duration: 0.55, ease: 'power3.out' })
     gsap.fromTo(armillary.scale, { x: 0.1, y: 0.1, z: 0.1 }, { x: 1, y: 1, z: 1, duration: 0.65, ease: 'back.out(1.6)' })
     updateTickFn = (t) => {
       ring.rotation.z = t * 0.6
@@ -441,7 +535,9 @@ function build3DSceneForTrigger(trig: GiftTrigger) {
     const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.9 }))
     flare.scale.set(4.2, 4.2, 1)
     const helix = createSpiralRibbonMesh(starColor, 1.65, 2.2, 2.0)
-    g.add(ring, mainGem, flare, helix)
+    const shards = createPainterlyShards(starColor)
+    const slash = createSlashArcShader(0xfde68a)
+    g.add(ring, mainGem, flare, helix, shards, slash)
     const satellites: THREE.Mesh[] = []
     for (let i = 0; i < 8; i++) {
       const sat = withInkOutline(new THREE.Mesh(new THREE.OctahedronGeometry(0.18), createToonMaterial(i % 2 === 0 ? 0x7dd3fc : 0xf9a8d4, 0x4c1d95, 0.4)))
@@ -610,7 +706,7 @@ onUnmounted(() => {
     <img v-if="trigger?.media_file && !trigger?.media_file.endsWith('.json') && !trigger?.media_file.endsWith('.webm')" :src="`/media/${trigger?.media_file}`" class="vfx-custom-media" alt="" />
 
     <canvas ref="fx2dCanvasRef" class="vfx-layer-2d" />
-    <canvas ref="glCanvasRef" class="vfx-layer-3d" />
+    <canvas ref="glCanvasRef" class="vfx-layer-3d" :class="{ 'vfx-cinema-bloom': renderTier === 'cinema' }" />
 
     <div v-if="displayMode === 'corner_combo'" ref="nameplateRef" class="vfx-corner-combo">
       <AnimeIcon name="heart" :size="26" />
@@ -621,7 +717,16 @@ onUnmounted(() => {
     </div>
 
     <div v-else ref="nameplateRef" class="vfx-nameplate-wrap">
-      <div v-if="activeEffect === 'sc_spotlight'" class="vfx-sc-card holo-foil" :class="scTier.cls">
+      <div v-if="quietMode" class="vfx-asmr-whisper" style="max-width:520px;padding:14px 20px;border-radius:18px;background:rgba(8,12,28,0.72);backdrop-filter:blur(14px);border:1px solid rgba(155,228,255,0.28);box-shadow:0 8px 32px rgba(92,200,255,0.14);display:flex;align-items:center;gap:14px;">
+        <img v-if="featuredCard" :src="featuredCard.url" :alt="featuredCard.title" style="width:44px;height:58px;object-fit:cover;object-position:top center;border-radius:8px;opacity:0.85;border:1px solid rgba(253,230,138,0.35);" />
+        <div style="text-align:left;min-width:0;">
+          <div style="font-size:11px;color:#9be4ff;letter-spacing:0.6px;opacity:0.85;">🌙 深夜护耳 · {{ isGuardPass ? guardTierLabel : tierBadge }}</div>
+          <div style="font-size:16px;font-weight:700;color:#e2e8f0;margin-top:2px;">{{ trigger?.user_name }}</div>
+          <div v-if="trigger?.text || trigger?.super_chat_text" style="font-size:13px;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ trigger?.super_chat_text || trigger?.text }}</div>
+        </div>
+      </div>
+
+      <div v-else-if="activeEffect === 'sc_spotlight'" class="vfx-sc-card holo-foil" :class="scTier.cls">
         <div class="vfx-sc-head">
           <div class="vfx-sc-author">
             <img
@@ -667,6 +772,8 @@ onUnmounted(() => {
           <div class="bp-msg">{{ trigger?.text }}</div>
         </div>
         <div class="bp-stub">
+          <video v-if="featuredCard?.video_url && renderTier !== 'eco'" :src="featuredCard.video_url" autoplay loop muted playsinline style="width:54px;height:72px;object-fit:cover;object-position:top center;border-radius:8px;border:1.5px solid rgba(253,230,138,0.65);box-shadow:0 0 20px rgba(92,200,255,0.45);" />
+          <img v-else-if="featuredCard" :src="featuredCard.url" :alt="featuredCard.title" style="width:54px;height:72px;object-fit:cover;object-position:top center;border-radius:8px;border:1.5px solid rgba(253,230,138,0.65);box-shadow:0 0 20px rgba(92,200,255,0.45);" />
           <img v-if="guardEmoteUrl" :src="guardEmoteUrl" class="bp-emote" alt="" />
           <div class="bp-serial-lbl">BOARDING NO.</div>
           <div class="bp-serial tabular">#<RollingNumber :value="Number(trigger?.captain_serial || 18)" :pad="3" /></div>
@@ -694,6 +801,9 @@ onUnmounted(() => {
 .vfx-custom-media { object-fit: contain; z-index: 69; }
 .vfx-layer-2d { z-index: 70; }
 .vfx-layer-3d { z-index: 71; }
+.vfx-cinema-bloom {
+  filter: drop-shadow(0 0 18px rgba(253, 230, 138, 0.55)) drop-shadow(0 0 36px rgba(92, 200, 255, 0.35)) brightness(1.08) contrast(1.04);
+}
 .vfx-corner-combo {
   position: fixed; left: 36px; top: 140px; z-index: 75; display: flex; align-items: center; gap: 12px;
   padding: 12px 20px; border-radius: 999px;

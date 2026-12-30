@@ -79,3 +79,11 @@ export function playVfxFanfare(effect: string, volume = 0.6): void {
     // ignore audio errors
   }
 }
+
+export function playWheelTick(volume = 0.5): void {
+  try {
+    const ctx = getCtx()
+    if (!ctx) return
+    playNote(ctx, 1180, ctx.currentTime, 0.045, Math.max(0.04, Math.min(1, volume)) * 0.14, 'triangle')
+  } catch {}
+}

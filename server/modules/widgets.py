@@ -19,6 +19,20 @@ DEFAULT_WIDGETS_CONFIG: dict[str, Any] = {
         "auto_source": "guard",  # "none" | "guard" | "gift_cny" | "songs" | "danmaku"
         "milestone_text": "达成解锁特别企划 ✨",
         "accent": "#5CC8FF",
+        "milestones": [
+            {"target": 50, "label": "解锁加唱"},
+            {"target": 100, "label": "专属签名会"},
+            {"target": 200, "label": "周年特别企划"},
+        ],
+    },
+    "asmr": {
+        "enabled": False,
+        "mic_label": "双耳收音中 🎧",
+        "current_trigger": "温柔轻语",
+        "mood_note": "调低亮度 · 安心入睡 ✨",
+        "presets": ["温柔轻语", "掏耳触发音", "轻拍哄睡", "翻书/写字声", "耳边呼吸", "深夜读信"],
+        "queue": [],
+        "last_requester": "",
     },
     "timer": {
         "mode": "countdown",  # "countdown" | "brb" | "pomodoro"
@@ -44,22 +58,26 @@ class WidgetsModule:
         saved = self._store.get_widgets_config()
         self.goal: dict[str, Any] = copy.deepcopy(DEFAULT_WIDGETS_CONFIG["goal"])
         self.timer: dict[str, Any] = copy.deepcopy(DEFAULT_WIDGETS_CONFIG["timer"])
+        self.asmr: dict[str, Any] = copy.deepcopy(DEFAULT_WIDGETS_CONFIG["asmr"])
         if isinstance(saved.get("goal"), dict):
             self.goal.update(saved["goal"])
         if isinstance(saved.get("timer"), dict):
             self.timer.update(saved["timer"])
+        if isinstance(saved.get("asmr"), dict):
+            self.asmr.update(saved["asmr"])
         # Never resume a stale countdown automatically after restart
         self.timer["running"] = False
         self.timer["ends_at"] = 0.0
 
     def _persist(self) -> None:
-        self._store.save_widgets_config({"goal": self.goal, "timer": self.timer})
+        self._store.save_widgets_config({"goal": self.goal, "timer": self.timer, "asmr": self.asmr})
 
     def get_state(self) -> dict[str, Any]:
         self.tick()
         return {
             "goal": copy.deepcopy(self.goal),
             "timer": copy.deepcopy(self.timer),
+            "asmr": copy.deepcopy(self.asmr),
         }
 
     def update_goal(self, action: str = "update", payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -77,6 +95,13 @@ class WidgetsModule:
                 self.goal["current"] = max(0, int(p["current"]))
             if "target" in p:
                 self.goal["target"] = max(1, int(p["target"]))
+            if isinstance(p.get("milestones"), list):
+                ms = []
+                for m in p["milestones"][:8]:
+                    if isinstance(m, dict) and m.get("target") and m.get("label"):
+                        ms.append({"target": max(1, int(m["target"])), "label": str(m["label"])[:32]})
+                if ms:
+                    self.goal["milestones"] = sorted(ms, key=lambda x: x["target"])
         self._persist()
         return self.get_state()
 
@@ -186,3 +211,53 @@ class WidgetsModule:
                 self.timer["reached_zero"] = True
             changed = True
         return changed
+
+    def update_asmr(self, action: str = "configure", payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        p = payload or {}
+        if action == "toggle":
+            self.asmr["enabled"] = bool(p["enabled"]) if "enabled" in p else not bool(self.asmr.get("enabled"))
+        elif action == "configure":
+            for k in ("enabled",):
+                if k in p:
+                    self.asmr[k] = bool(p[k])
+            for k in ("mic_label", "current_trigger", "mood_note"):
+                if k in p:
+                    self.asmr[k] = str(p[k])[:60]
+            if isinstance(p.get("presets"), list):
+                self.asmr["presets"] = [str(x)[:24] for x in p["presets"][:12] if str(x).strip()]
+        elif action == "request":
+            trig = str(p.get("trigger") or "").strip()[:24]
+            if trig:
+                q = list(self.asmr.get("queue") or [])
+                q.append({
+                    "id": f"asmr-{int(time.time() * 1000)}-{len(q)}",
+                    "user_name": str(p.get("user_name") or "观众")[:24],
+                    "trigger": trig,
+                    "guard_level": int(p.get("guard_level") or 0),
+                    "created_at": time.time(),
+                })
+                q.sort(key=lambda x: (0 if x["guard_level"] == 0 else (4 - x["guard_level"])), reverse=True)
+                self.asmr["queue"] = q[:30]
+        elif action == "next":
+            q = list(self.asmr.get("queue") or [])
+            if q:
+                nxt = q.pop(0)
+                self.asmr["current_trigger"] = nxt["trigger"]
+                self.asmr["last_requester"] = nxt["user_name"]
+                self.asmr["queue"] = q
+        elif action == "clear_queue":
+            self.asmr["queue"] = []
+        self._persist()
+        return self.get_state()
+
+    def on_danmaku_asmr(self, user_name: str, text: str, guard_level: int = 0) -> bool:
+        if not self.asmr.get("enabled"):
+            return False
+        t = (text or "").strip()
+        for prefix in ("点单 ", "助眠 ", "触发 ", "点单"):
+            if t.startswith(prefix):
+                trig = t[len(prefix):].strip()
+                if trig and len(trig) <= 24:
+                    self.update_asmr("request", {"user_name": user_name, "trigger": trig, "guard_level": guard_level})
+                    return True
+        return False

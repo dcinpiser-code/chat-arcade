@@ -21,7 +21,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         r = await client.get("/api/health")
         assert r.status == 200
         j = await r.json()
-        assert j["ok"] is True and j["version"] == "11.0.0"
+        assert j["ok"] is True and j["version"] == "12.0.0"
 
         # All 13 built-in games listed & served
         r = await client.get("/api/games")
@@ -104,7 +104,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         async with client.ws_connect("/ws") as ws:
             msg = await ws.receive_json()
             assert msg["type"] == "state"
-            assert msg["data"]["version"] == "11.0.0"
+            assert msg["data"]["version"] == "12.0.0"
 
         # v7.0.0 regression guards: trigger next_song, GET CSRF blocked, privacy purge, floral mode
         r_ns = await client.post("/api/trigger/next_song")
@@ -122,7 +122,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         async with client.ws_connect("/ws/game") as gws:
             msg = await gws.receive_json()
             assert msg["type"] == "welcome"
-            assert msg["version"] == "11.0.0"
+            assert msg["version"] == "12.0.0"
             await client.put("/api/settings", json={"theme": "default"})
             tmsg = await gws.receive_json()
             assert tmsg["type"] == "theme" and tmsg["theme"] == "default"
@@ -131,7 +131,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
             cmsg = await gws.receive_json()
             assert cmsg["type"] == "game_cmd" and cmsg["game_id"] == "race" and cmsg["cmd"] == "switch_topic"
 
-        # v11.0.0 Origin CSRF guard & session report check
+        # v12.0.0 Origin CSRF guard & session report check
         r_csrf = await client.post("/api/safety/panic", headers={"Origin": "https://evil.example"})
         assert r_csrf.status == 403
         r_ok_orig = await client.post("/api/safety/resume", headers={"Origin": "http://127.0.0.1:17888"})
@@ -164,7 +164,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         r_mi = await client.post("/api/marshmallow/import", json={"text": "问题1\n问题2", "source_label": "Popi", "mode": "line"})
         assert r_mi.status == 200 and (await r_mi.json())["data"]["added"] == 2
 
-        # v11.0.0: 5000-char multi-paragraph Marshmallow + edit + display + settings clamping
+        # v12.0.0: 5000-char multi-paragraph Marshmallow + edit + display + settings clamping
         long_letter = ("第一段：感谢陪伴！\n" + "星光" * 400) + "\n\n" + ("第二段：祝越来越好！\n" + "开心" * 400)
         r_ml = await client.post("/api/marshmallow/add", json={"user_name": "长信观众", "text": long_letter})
         assert r_ml.status == 200
@@ -180,7 +180,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         s9 = (await r_sv9.json())["data"]
         assert s9["overlay_card_width"] == 1600 and s9["overlay_list_limit"] == 20 and s9["overlay_position"] == "top-right" and s9["close_to_tray"] is False
 
-        # v11.0.0: Bilibili presets & 36-candle cake
+        # v12.0.0: Bilibili presets & 36-candle cake
         r_bp = await client.post("/api/gifts/presets/bilibili", json={})
         assert r_bp.status == 200 and len((await r_bp.json())["data"]) == 10
         for i in range(30):
@@ -214,7 +214,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         assert r_fl.status == 200 and (await r_fl.json())["data"]["planted_count"] >= 2
         assert (await client.post("/api/floral/seal", json={"sealed": True})).status == 200
 
-        # v11.0.0: Marshmallow stamp, Hype pulse, Guard boarding pass serial, Lottie .json upload
+        # v12.0.0: Marshmallow stamp, Hype pulse, Guard boarding pass serial, Lottie .json upload
         r_st = await client.post("/api/marshmallow/stamp", json={"id": "good", "label": "好问题", "style": "pink"})
         assert r_st.status == 200 and (await r_st.json())["data"]["active_stamp"]["label"] == "好问题"
         r_stc = await client.post("/api/marshmallow/stamp/clear", json={})
@@ -232,6 +232,26 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         lottie_form.add_field("file", b'{"v":"5.5.7","fr":30,"ip":0,"op":10,"w":100,"h":100}', filename="fx.json", content_type="application/json")
         r_lot = await client.post("/api/media/upload", data=lottie_form)
         assert r_lot.status == 200 and (await r_lot.json())["data"]["filename"].endswith(".json")
+
+        # v12.0.0: PreFlight, ScratchCard, SwipeReview, Mascot Prop & render_tier
+        r_pf = await client.get("/api/preflight")
+        assert r_pf.status == 200 and (await r_pf.json())["data"]["version"] == "12.0.0"
+
+        r_sc_start = await client.post("/api/scratch/start", json={"title": "测试刮刮乐", "prize_text": "神秘大奖"})
+        assert r_sc_start.status == 200 and (await r_sc_start.json())["data"]["active"] is True
+        await client.post("/api/simulator/emit", json={"kind": "danmaku", "data": {"uid": 951, "uname": "刮奖侠", "text": "刮1"}})
+        r_sc_rev = await client.post("/api/scratch/reveal", json={})
+        assert r_sc_rev.status == 200 and (await r_sc_rev.json())["data"]["revealed"] is True
+
+        r_rv_add = await client.post("/api/review/add", json={"title": "手绘贺图", "author": "画师A", "text": "超可爱！"})
+        assert r_rv_add.status == 200 and (await r_rv_add.json())["data"]["current"]["title"] == "手绘贺图"
+        await client.post("/api/simulator/emit", json={"kind": "danmaku", "data": {"uid": 952, "uname": "评委1", "text": "右"}})
+        r_rv_sw = await client.post("/api/review/swipe", json={"direction": "right"})
+        assert r_rv_sw.status == 200 and len((await r_rv_sw.json())["data"]["approved"]) == 1
+
+        r_tier = await client.put("/api/settings", json={"render_tier": "cinema", "mascot_camera": "bust"})
+        assert r_tier.status == 200 and (await r_tier.json())["data"]["render_tier"] == "cinema" and (await r_tier.json())["data"]["mascot_camera"] == "bust"
+        assert (await client.post("/api/mascot/prop", json={"kind": "milktea", "text": "干杯"})).status == 200
 
 
 def test_oss_core_cleanliness_guard():
@@ -255,6 +275,7 @@ def test_oss_core_cleanliness_guard():
         root / "README.md",
         root / "CHANGELOG.md",
         root / "DESIGN.md",
+        root / "site" / "index.html",
         root / "THIRD_PARTY_NOTICES.md",
         root / "pyproject.toml",
         root / "web" / "package.json",

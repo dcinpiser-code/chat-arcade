@@ -9,16 +9,38 @@ const props = withDefaults(
   defineProps<{
     vrmUrl?: string
     mode?: 'standalone' | 'dock'
+    cameraPreset?: 'full' | 'bust' | 'peek'
     singing?: boolean
     cheerSignal?: number
     petSignal?: number
+    propSignal?: number
+    propKind?: string
+    bubbleText?: string
+    beatEnergy?: number
+    lipSyncLevel?: number
     hypeFever?: boolean
     animOn?: boolean
   }>(),
-  { vrmUrl: '', mode: 'standalone', singing: false, cheerSignal: 0, petSignal: 0, hypeFever: false, animOn: true },
+  {
+    vrmUrl: '',
+    mode: 'standalone',
+    cameraPreset: 'full',
+    singing: false,
+    cheerSignal: 0,
+    petSignal: 0,
+    propSignal: 0,
+    propKind: 'milktea',
+    bubbleText: '',
+    beatEnergy: 0.25,
+    lipSyncLevel: 0,
+    hypeFever: false,
+    animOn: true,
+  },
 )
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const activeBubble = ref('')
+let bubbleTimer: number | undefined
 
 let renderer: THREE.WebGLRenderer | null = null
 let scene: THREE.Scene | null = null
@@ -26,11 +48,46 @@ let camera: THREE.PerspectiveCamera | null = null
 let currentVrm: VRM | null = null
 let fallbackGroup: THREE.Group | null = null
 let sparkleGroup: THREE.Group | null = null
+let lightsticksGroup: THREE.Group | null = null
+let propGroup: THREE.Group | null = null
+let modelCenter = new THREE.Vector3(0, 0.9, 0)
+let modelSize = new THREE.Vector3(1, 1.4, 1)
 let raf = 0
 let lastTime = 0
 let cheerUntil = 0
 let petUntil = 0
+let propUntil = 0
 let nextBlinkAt = 2.5
+
+function applyCameraPreset(preset: 'full' | 'bust' | 'peek' = props.cameraPreset || 'full') {
+  if (!camera) return
+  const maxDim = Math.max(modelSize.y, modelSize.x, 0.8)
+  const baseDist = (maxDim * 0.58) / Math.tan((camera.fov * Math.PI) / 360)
+  const isTall = modelSize.y > 1.25
+  if (isTall) {
+    if (preset === 'bust') {
+      camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.28, modelCenter.z + baseDist * 0.56)
+      camera.lookAt(modelCenter.x, modelCenter.y + modelSize.y * 0.26, modelCenter.z)
+    } else if (preset === 'peek') {
+      camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.34, modelCenter.z + baseDist * 0.62)
+      camera.lookAt(modelCenter.x, modelCenter.y + modelSize.y * 0.14, modelCenter.z)
+    } else {
+      camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.04, modelCenter.z + baseDist * 1.15)
+      camera.lookAt(modelCenter.x, modelCenter.y + modelSize.y * 0.02, modelCenter.z)
+    }
+    return
+  }
+  if (preset === 'bust') {
+    camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.18, modelCenter.z + baseDist * 0.68)
+    camera.lookAt(modelCenter.x, modelCenter.y + modelSize.y * 0.16, modelCenter.z)
+  } else if (preset === 'peek') {
+    camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.28, modelCenter.z + baseDist * 0.85)
+    camera.lookAt(modelCenter.x, modelCenter.y - modelSize.y * 0.08, modelCenter.z)
+  } else {
+    camera.position.set(modelCenter.x, modelCenter.y + modelSize.y * 0.04, modelCenter.z + baseDist * 1.18)
+    camera.lookAt(modelCenter.x, modelCenter.y, modelCenter.z)
+  }
+}
 
 function clearCurrentModel() {
   if (!scene) return
@@ -100,11 +157,14 @@ function buildFallbackSpirit() {
   scene.add(g)
   fallbackGroup = g
 
-  camera.position.set(0, 0.96, 4.35)
-  camera.lookAt(0, 0.92, 0)
+  modelCenter.set(0, 0.92, 0)
+  modelSize.set(1.2, 1.85, 1.0)
+  applyCameraPreset(props.cameraPreset)
+  ;(window as any).__vrmReady = true
 }
 
 function loadVrmModel(url: string) {
+  ;(window as any).__vrmReady = false
   if (!url) {
     buildFallbackSpirit()
     return
@@ -130,18 +190,27 @@ function loadVrmModel(url: string) {
       } catch {}
 
       currentVrm = vrm
+      vrm.scene.traverse((obj: any) => {
+        if (obj.isMesh && obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+          let hasTranslucent = false
+          for (const m of mats) {
+            if (m.transparent && (!m.alphaTest || m.alphaTest === 0)) {
+              m.depthWrite = false
+              m.side = THREE.DoubleSide
+              hasTranslucent = true
+            }
+          }
+          if (hasTranslucent) obj.renderOrder = 2
+        }
+      })
       scene.add(vrm.scene)
 
-      // Auto-frame camera to full chibi silhouette with breathing room
       const box = new THREE.Box3().setFromObject(vrm.scene)
-      const size = new THREE.Vector3()
-      const center = new THREE.Vector3()
-      box.getSize(size)
-      box.getCenter(center)
-      const maxDim = Math.max(size.y, size.x, 0.8)
-      const dist = (maxDim * 0.58) / Math.tan((camera.fov * Math.PI) / 360)
-      camera.position.set(center.x, center.y + size.y * 0.04, center.z + dist * 1.18)
-      camera.lookAt(center.x, center.y, center.z)
+      box.getSize(modelSize)
+      box.getCenter(modelCenter)
+      applyCameraPreset(props.cameraPreset)
+      ;(window as any).__vrmReady = true
     },
     undefined,
     () => {
@@ -167,6 +236,27 @@ function buildSparkles() {
   sparkleGroup = g
 }
 
+function buildLightsticksAndProp() {
+  if (!scene) return
+  const lg = new THREE.Group()
+  const stickGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.42, 10)
+  const stickL = new THREE.Mesh(stickGeo, new THREE.MeshBasicMaterial({ color: 0x5cc8ff }))
+  stickL.position.set(-0.55, 0.85, 0.35)
+  const stickR = new THREE.Mesh(stickGeo, new THREE.MeshBasicMaterial({ color: 0xf472b6 }))
+  stickR.position.set(0.55, 0.85, 0.35)
+  lg.add(stickL, stickR)
+  lg.visible = false
+  scene.add(lg)
+  lightsticksGroup = lg
+
+  const pg = new THREE.Group()
+  const propMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshToonMaterial({ color: 0xfde68a }))
+  pg.add(propMesh)
+  pg.visible = false
+  scene.add(pg)
+  propGroup = pg
+}
+
 function initThree() {
   const canvas = canvasRef.value
   if (!canvas || renderer) return
@@ -174,8 +264,8 @@ function initThree() {
   const h = canvas.clientHeight || (props.mode === 'dock' ? 360 : 720)
   renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.08
+  renderer.toneMapping = THREE.NoToneMapping
+  renderer.toneMappingExposure = 1.0
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1))
   renderer.setSize(w, h, false)
   renderer.setClearColor(0x000000, 0)
@@ -184,14 +274,15 @@ function initThree() {
   camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 50)
   camera.position.set(0, 0.95, 3.0)
 
-  const hemi = new THREE.HemisphereLight(0xfff7ff, 0x3b82f6, 1.15)
-  const key = new THREE.DirectionalLight(0xfffbeb, 1.35)
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.95)
+  const key = new THREE.DirectionalLight(0xfffaf0, 0.95)
   key.position.set(2.5, 4.0, 3.5)
-  const rim = new THREE.DirectionalLight(0x7dd3fc, 0.85)
+  const rim = new THREE.DirectionalLight(0x7dd3fc, 0.65)
   rim.position.set(-3.0, 2.0, -2.5)
   scene.add(hemi, key, rim)
 
   buildSparkles()
+  buildLightsticksAndProp()
   loadVrmModel(props.vrmUrl || '')
 
   lastTime = performance.now()
@@ -201,6 +292,24 @@ function initThree() {
     const t = now * 0.001
     const cheering = t < cheerUntil
     const petting = t < petUntil
+    const hasProp = t < propUntil
+
+    if (lightsticksGroup) {
+      lightsticksGroup.visible = Boolean(props.singing)
+      if (lightsticksGroup.visible) {
+        const beat = props.beatEnergy ?? 0.3
+        lightsticksGroup.children[0].rotation.z = 0.35 + Math.sin(t * 7.5) * (0.25 + beat * 0.4)
+        lightsticksGroup.children[1].rotation.z = -0.35 - Math.sin(t * 7.5) * (0.25 + beat * 0.4)
+      }
+    }
+    if (propGroup) {
+      propGroup.visible = hasProp
+      if (hasProp) {
+        const p = 1 - Math.min(1, (propUntil - t) / 2.6)
+        propGroup.position.set(Math.sin(p * Math.PI) * 0.45, 0.55 + Math.sin(p * Math.PI) * 0.55, 0.65 - p * 0.3)
+        propGroup.rotation.y = t * 4.0
+      }
+    }
 
     if (sparkleGroup) {
       sparkleGroup.visible = cheering || petting || Boolean(props.hypeFever)
@@ -243,6 +352,11 @@ function initThree() {
         const happyVal = cheering ? 0.95 : petting ? 0.85 : props.singing ? 0.6 : 0.15
         try {
           currentVrm.expressionManager.setValue('happy', happyVal)
+          if ((props.lipSyncLevel || 0) > 0.04) {
+            currentVrm.expressionManager.setValue('aa', Math.min(1, (props.lipSyncLevel || 0) * 1.4))
+          } else {
+            currentVrm.expressionManager.setValue('aa', 0)
+          }
         } catch {}
         if (t >= nextBlinkAt) {
           const blinkPhase = (t - nextBlinkAt) / 0.18
@@ -279,11 +393,23 @@ function initThree() {
 watch(() => props.vrmUrl, (u) => {
   if (scene) loadVrmModel(u || '')
 })
+watch(() => props.cameraPreset, (p) => {
+  applyCameraPreset(p || 'full')
+})
 watch(() => props.cheerSignal, () => {
   cheerUntil = performance.now() * 0.001 + 2.8
 })
 watch(() => props.petSignal, () => {
   petUntil = performance.now() * 0.001 + 2.4
+})
+watch(() => props.propSignal, () => {
+  propUntil = performance.now() * 0.001 + 2.6
+  petUntil = performance.now() * 0.001 + 2.4
+  if (props.bubbleText) {
+    activeBubble.value = props.bubbleText
+    if (bubbleTimer) window.clearTimeout(bubbleTimer)
+    bubbleTimer = window.setTimeout(() => { activeBubble.value = '' }, 2800)
+  }
 })
 
 onMounted(() => {
@@ -292,6 +418,17 @@ onMounted(() => {
     const now = performance.now() * 0.001
     if (kind === 'cheer') cheerUntil = now + 3.2
     else if (kind === 'pet') petUntil = now + 3.0
+  }
+  ;(window as any).__triggerMascotProp = (kind: string, text: string) => {
+    const now = performance.now() * 0.001
+    propUntil = now + 3.0
+    petUntil = now + 2.6
+    activeBubble.value = text || `收到投喂 ${kind}！`
+    if (bubbleTimer) window.clearTimeout(bubbleTimer)
+    bubbleTimer = window.setTimeout(() => { activeBubble.value = '' }, 3200)
+  }
+  ;(window as any).__setMascotCamera = (preset: 'full' | 'bust' | 'peek') => {
+    applyCameraPreset(preset)
   }
 })
 
@@ -304,6 +441,11 @@ onUnmounted(() => {
 
 <template>
   <div class="vrm-stage-wrap" :class="mode === 'dock' ? 'is-dock' : 'is-standalone'">
+    <transition name="pop">
+      <div v-if="activeBubble" class="mascot-comic-bubble liquid-glass">
+        {{ activeBubble }}
+      </div>
+    </transition>
     <canvas ref="canvasRef" class="vrm-canvas" />
   </div>
 </template>
@@ -331,5 +473,20 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   display: block;
+}
+.mascot-comic-bubble {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+  z-index: 50;
+  border: 1.5px solid #fde68a;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
 </style>

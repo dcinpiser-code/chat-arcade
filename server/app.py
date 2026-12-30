@@ -39,8 +39,10 @@ from .modules.queue import QueueModule
 from .modules.quiz import QuizModule
 from .modules.raffle import RaffleModule
 from .modules.random_draw import RandomDrawModule
+from .modules.scratch_card import ScratchCardModule
 from .modules.session_report import SessionReportModule
 from .modules.songs import SongRequestModule
+from .modules.swipe_review import SwipeReviewModule
 from .modules.widgets import WidgetsModule
 
 logger = logging.getLogger(__name__)
@@ -78,6 +80,8 @@ class ArcadeRuntime:
 
         self.raffle = RaffleModule(self.store)
         self.draw = RandomDrawModule(self.store)
+        self.scratch = ScratchCardModule()
+        self.review = SwipeReviewModule()
         self.poll = PollModule()
         self.queue = QueueModule()
         self.songs = SongRequestModule(self.store)
@@ -102,6 +106,7 @@ class ArcadeRuntime:
         self._last_help_ms: int = 0
         self._hype_events: deque[tuple[float, float]] = deque(maxlen=400)
         self._last_emote_pop_ms: int = 0
+        self._last_prop_ms: int = 0
 
         self.adapters = {
             "simulator": SimulatorAdapter(self._on_adapter_event, self._on_adapter_status),
@@ -256,12 +261,16 @@ class ArcadeRuntime:
         queue_dirty = self.queue.handle_event(event)
         songs_dirty = self.songs.handle_event(event)
         quiz_dirty = self.quiz.handle_event(event)
+        scratch_dirty = self.scratch.handle_event(event)
+        review_dirty = self.review.handle_event(event)
         marshmallow_dirty = self.marshmallow.handle_event(event, blocked_words=blocked_words)
         if self.impression.handle_event(event, blocked_words=blocked_words):
             self._impression_dirty = True
         notice = self.checkin.handle_event(event)
         triggers = self.gift_rules.evaluate(event)
         widgets_dirty = self.widgets.on_event(event)
+        if event.type == "danmaku" and self.widgets.on_danmaku_asmr(event.user.display_name, event.payload.text or "", int(event.user.guard_level or 0)):
+            widgets_dirty = True
         celeb_dirty, celeb_notice = self.celebration.on_event(event)
         floral_dirty, planted_cells, floral_done = self.floral.on_event(event)
         self.session_report.on_event(event)
@@ -333,11 +342,19 @@ class ArcadeRuntime:
                     asyncio.create_task(self.vts.trigger_for_event(ev_kind))
 
             if event.type == "danmaku" and settings.get("overlay_emote_pops", True):
-                ekey = self._match_emote_key(event.payload.text or "")
+                txt_raw = event.payload.text or ""
+                ekey = self._match_emote_key(txt_raw)
+                pack = self.get_active_theme_pack()
+                if not ekey:
+                    kw_map = pack.get("emote_keywords") or {}
+                    txt_l = txt_raw.strip().casefold()
+                    for kw, target_key in kw_map.items():
+                        if kw and str(kw).casefold() in txt_l:
+                            ekey = str(target_key)
+                            break
                 now_ms = int(time.time() * 1000)
                 if ekey and now_ms - self._last_emote_pop_ms >= 1200:
                     self._last_emote_pop_ms = now_ms
-                    pack = self.get_active_theme_pack()
                     efname = (pack.get("emote_map") or {}).get(ekey)
                     eurl = f"{pack.get('emotes_base_url', '')}/{efname}" if efname and pack.get("emotes_base_url") else ""
                     await self._broadcast_json(
@@ -353,8 +370,34 @@ class ArcadeRuntime:
                             },
                         },
                     )
+            if event.type == "danmaku" and settings.get("overlay_mascot_enabled", True):
+                txt_l = (event.payload.text or "").strip().casefold()
+                prop_kind = None
+                if any(k in txt_l for k in ("奶茶", "喝茶")):
+                    prop_kind = "milktea"
+                elif any(k in txt_l for k in ("零食", "薯片", "投喂")):
+                    prop_kind = "snack"
+                elif any(k in txt_l for k in ("猫薄荷", "摸摸", "贴贴")):
+                    prop_kind = "heart"
+                elif any(k in txt_l for k in ("打call", "应援", "好听")):
+                    prop_kind = "call"
+                now_p = int(time.time() * 1000)
+                if prop_kind and now_p - self._last_prop_ms >= 1500:
+                    self._last_prop_ms = now_p
+                    await self._broadcast_json(
+                        self.ws_clients,
+                        {
+                            "type": "mascot_prop",
+                            "data": {
+                                "id": uuid.uuid4().hex[:10],
+                                "kind": prop_kind,
+                                "user_name": event.user.display_name,
+                                "text": f"{event.user.display_name} 投喂了 {prop_kind}！",
+                            },
+                        },
+                    )
 
-        if raffle_dirty or poll_dirty or queue_dirty or songs_dirty or quiz_dirty or marshmallow_dirty or widgets_dirty or celeb_dirty or floral_dirty or notice:
+        if raffle_dirty or poll_dirty or queue_dirty or songs_dirty or quiz_dirty or scratch_dirty or review_dirty or marshmallow_dirty or widgets_dirty or celeb_dirty or floral_dirty or notice:
             self._state_dirty = True
         if quiz_dirty:
             await self._broadcast_json(self.game_ws_clients, {"type": "quiz_state", "data": self.quiz.get_state()})
@@ -399,6 +442,8 @@ class ArcadeRuntime:
             },
             "raffle": self.raffle.get_state(include_history=include_history),
             "draw": self.draw.get_state(),
+            "scratch": self.scratch.get_state(),
+            "review": self.review.get_state(),
             "poll": self.poll.get_state(),
             "queue": self.queue.get_state(),
             "songs": self.songs.get_state(),
@@ -463,6 +508,15 @@ class ArcadeRuntime:
             return self.store.update_settings({"scene_preset": "chat", "active_view": "wordcloud"})
         if preset == "raffle":
             return self.store.update_settings({"scene_preset": "raffle", "active_view": "auto"})
+        if preset == "asmr":
+            pack = self.get_active_theme_pack()
+            defs = pack.get("asmr_defaults") if isinstance(pack.get("asmr_defaults"), dict) else {}
+            cfg: dict[str, Any] = {"enabled": True}
+            for k in ("mic_label", "current_trigger", "mood_note", "presets"):
+                if k in defs:
+                    cfg[k] = defs[k]
+            self.widgets.update_asmr("configure", cfg)
+            return self.store.update_settings({"scene_preset": "asmr", "active_view": "asmr", "asmr_quiet_mode": True})
         raise ValueError(f"未知场景预设：{preset}")
 
 
@@ -572,6 +626,16 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
         if "overlay_game_fill" in clean:
             if str(clean["overlay_game_fill"]) not in {"standard", "wide", "full"}:
                 clean["overlay_game_fill"] = "standard"
+        if "render_tier" in clean:
+            if str(clean["render_tier"]) not in {"eco", "balanced", "cinema"}:
+                clean["render_tier"] = "balanced"
+        if "mascot_camera" in clean:
+            if str(clean["mascot_camera"]) not in {"full", "bust", "peek"}:
+                clean["mascot_camera"] = "full"
+        if "mascot_vrm_id" in clean:
+            clean["mascot_vrm_id"] = str(clean["mascot_vrm_id"] or "")[:40]
+        if "theme_realm" in clean:
+            clean["theme_realm"] = str(clean["theme_realm"] or "")[:40]
         if "close_to_tray" in clean:
             clean["close_to_tray"] = bool(clean["close_to_tray"])
         if "chat_font_size" in clean:
@@ -1188,6 +1252,100 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
         await runtime.broadcast_state()
         return web.json_response({"ok": True, "data": st})
 
+    async def api_preflight(_: web.Request) -> web.Response:
+        pack = runtime.get_active_theme_pack()
+        settings = runtime.store.get_settings()
+        return web.json_response(
+            {
+                "ok": True,
+                "data": {
+                    "version": __version__,
+                    "server_ok": True,
+                    "ws_clients": len(runtime.ws_clients),
+                    "adapter": runtime.active_adapter_name,
+                    "connection_state": runtime.active_adapter.status.state,
+                    "room_id": runtime.active_adapter.status.room_id,
+                    "theme_pack_id": pack.get("id"),
+                    "has_vrm": bool(pack.get("vrm_url") or settings.get("custom_vrm_file")),
+                    "render_tier": settings.get("render_tier", "balanced"),
+                    "games_count": len(runtime.games_manager.list_games()),
+                    "gift_rules_enabled": sum(1 for r in runtime.gift_rules.get_rules() if r.get("enabled")),
+                },
+            }
+        )
+
+    async def api_scratch_start(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req, allow_empty=True)
+        st = runtime.scratch.start(
+            title=str(body.get("title") or ""),
+            prize_text=str(body.get("prize_text") or ""),
+            prize_sub=str(body.get("prize_sub") or ""),
+        )
+        runtime.store.update_settings({"active_view": "scratch"})
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_scratch_scratch(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req, allow_empty=True)
+        zone = body.get("zone")
+        st = runtime.scratch.scratch(
+            user_name=str(body.get("user_name") or "主播"),
+            zone=int(zone) if zone is not None else None,
+        )
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_scratch_reveal(_: web.Request) -> web.Response:
+        st = runtime.scratch.reveal()
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_scratch_reset(_: web.Request) -> web.Response:
+        st = runtime.scratch.reset()
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_review_config(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req)
+        st = runtime.review.configure(body)
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_review_add(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req)
+        st = runtime.review.add_card(
+            title=str(body.get("title") or "粉丝投稿"),
+            author=str(body.get("author") or "匿名投稿"),
+            text=str(body.get("text") or ""),
+            image_url=str(body.get("image_url") or ""),
+        )
+        if body.get("push_obs", True):
+            runtime.store.update_settings({"active_view": "review"})
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_review_swipe(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req)
+        st = runtime.review.swipe(str(body.get("direction") or "right"))
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_review_clear(_: web.Request) -> web.Response:
+        st = runtime.review.clear()
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_mascot_prop(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req, allow_empty=True)
+        payload = {
+            "id": uuid.uuid4().hex[:10],
+            "kind": str(body.get("kind") or "milktea"),
+            "user_name": str(body.get("user_name") or "星芒观众"),
+            "text": str(body.get("text") or "干杯！今天也要元气满满 ✨"),
+        }
+        await runtime._broadcast_json(runtime.ws_clients, {"type": "mascot_prop", "data": payload})
+        return web.json_response({"ok": True, "data": payload})
+
     async def api_hype_pulse(req: web.Request) -> web.Response:
         body = await _read_json_obj(req, allow_empty=True)
         weight = float(body.get("weight") or 25.0)
@@ -1363,6 +1521,22 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
             return web.Response(status=404)
         return web.FileResponse(p)
 
+    async def serve_theme_card(req: web.Request) -> web.Response:
+        pack_id = req.match_info.get("pack_id", "default")
+        fname = req.match_info["filename"]
+        p = runtime.themes.resolve_card(pack_id, fname)
+        if not p:
+            return web.Response(status=404)
+        return web.FileResponse(p)
+
+    async def serve_theme_video(req: web.Request) -> web.Response:
+        pack_id = req.match_info.get("pack_id", "default")
+        fname = req.match_info["filename"]
+        p = runtime.themes.resolve_video(pack_id, fname)
+        if not p:
+            return web.Response(status=404)
+        return web.FileResponse(p)
+
     # ---- Safety, Privacy, Config Backup, Themes, Widgets, Session Report, Triggers ----
     async def api_safety_panic(_: web.Request) -> web.Response:
         runtime.panic_active = True
@@ -1456,6 +1630,13 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
         body = await _read_json_obj(req)
         action = str(body.get("action") or "configure")
         st = runtime.widgets.update_timer(action=action, payload=body)
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_widgets_asmr(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req)
+        action = str(body.get("action") or "configure")
+        st = runtime.widgets.update_asmr(action=action, payload=body)
         await runtime.broadcast_state()
         return web.json_response({"ok": True, "data": st})
 
@@ -1850,6 +2031,16 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
     app.router.add_post("/api/marshmallow/clear", api_marshmallow_clear)
     app.router.add_post("/api/marshmallow/stamp", api_marshmallow_stamp)
     app.router.add_post("/api/marshmallow/stamp/clear", api_marshmallow_stamp_clear)
+    app.router.add_get("/api/preflight", api_preflight)
+    app.router.add_post("/api/scratch/start", api_scratch_start)
+    app.router.add_post("/api/scratch/scratch", api_scratch_scratch)
+    app.router.add_post("/api/scratch/reveal", api_scratch_reveal)
+    app.router.add_post("/api/scratch/reset", api_scratch_reset)
+    app.router.add_post("/api/review/config", api_review_config)
+    app.router.add_post("/api/review/add", api_review_add)
+    app.router.add_post("/api/review/swipe", api_review_swipe)
+    app.router.add_post("/api/review/clear", api_review_clear)
+    app.router.add_post("/api/mascot/prop", api_mascot_prop)
     app.router.add_post("/api/hype/pulse", api_hype_pulse)
 
     app.router.add_post("/api/integrations/obs/config", api_obs_config)
@@ -1871,6 +2062,8 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
     app.router.add_get("/themes/{pack_id}/stickers/{filename}", serve_theme_sticker)
     app.router.add_get("/themes/{pack_id}/vrm/{filename}", serve_theme_vrm)
     app.router.add_get("/themes/{pack_id}/emotes/{filename}", serve_theme_emote)
+    app.router.add_get("/themes/{pack_id}/cards/{filename}", serve_theme_card)
+    app.router.add_get("/themes/{pack_id}/videos/{filename}", serve_theme_video)
 
     app.router.add_post("/api/safety/panic", api_safety_panic)
     app.router.add_post("/api/safety/resume", api_safety_resume)
@@ -1884,6 +2077,7 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
 
     app.router.add_post("/api/widgets/goal", api_widgets_goal)
     app.router.add_post("/api/widgets/timer", api_widgets_timer)
+    app.router.add_post("/api/widgets/asmr", api_widgets_asmr)
 
     app.router.add_post("/api/celebration/atmosphere", api_celeb_atmosphere)
     app.router.add_post("/api/celebration/mode", api_celeb_mode)

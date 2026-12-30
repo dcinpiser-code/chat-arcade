@@ -10,6 +10,8 @@ import ImpressionView from './views/ImpressionView.vue'
 import CheckinView from './views/CheckinView.vue'
 import GiftsView from './views/GiftsView.vue'
 import GamesView from './views/GamesView.vue'
+import ScratchView from './views/ScratchView.vue'
+import ReviewView from './views/ReviewView.vue'
 import HistoryView from './views/HistoryView.vue'
 import SettingsView from './views/SettingsView.vue'
 import MarshmallowView from './views/MarshmallowView.vue'
@@ -34,6 +36,8 @@ export const router = createRouter({
         { path: '', name: 'dashboard', component: DashboardView },
         { path: 'raffle', name: 'raffle', component: RaffleView },
         { path: 'draw', name: 'draw', component: DrawView },
+        { path: 'scratch', name: 'scratch', component: ScratchView },
+        { path: 'review', name: 'review', component: ReviewView },
         { path: 'poll', name: 'poll', component: PollView },
         { path: 'songs', name: 'songs', component: SongsView },
         { path: 'queue', name: 'queue', component: QueueView },

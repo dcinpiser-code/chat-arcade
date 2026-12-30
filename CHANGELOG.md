@@ -1,5 +1,15 @@
 # Changelog
 
+## v12.0.0 (2026-12-31)
+
+### 旗舰视听特效、WebAudio 节拍律动与高节目效果互动微控件
+- **分级画质与开播自检**：新增 `render_tier`（`eco` 核显轻量 / `balanced` 均衡 / `cinema` 独显旗舰）与「开播前 10 秒全链路自检」弹窗（`/api/preflight` + WebGL2/WebAudio/WS 实测），以及「3 分钟场景向导」。
+- **歌回 WebAudio 节拍律动与流体舞台（`/overlay/stage` & `/overlay/songs`）**：新增 24 段频谱柱、118 BPM 节拍脉冲与 WebGL 虹彩流体极光背景。
+- **商业必杀技级礼物特效**：旗舰档启用 `EffectComposer + UnrealBloomPass` 辉光，并新增圣光柱、能量斩击弧与油画风碎晶三大零贴图程序化 WebGL 着色器。
+- **高节目效果互动模块**：新增 **全员弹幕刮刮乐**（`/scratch` & `/overlay/scratch`，20 格弹幕协作刮奖）、**粉丝投稿左右滑卡评鉴**（`/review` & `/overlay/review`，支持图文投稿与弹幕双边投票）与 **真物理阻尼大转盘**（`/overlay/draw`）。
+- **3D VRM 桌宠 2.0**：新增 `全身 / 半身 / 探头` 三机位预设、歌回双色荧光棒律动、弹幕投喂道具与漫画气泡台词。
+- **许可证与分发**：切换为 `MITNC-1.0`（拒绝 Anthropic/Claude）并补充 `.aiexclude` / `robots.txt`；新增 GitHub Actions 自动发布工作流与中文静态下载页 `site/index.html`。
+
 ## v11.0.0 (2026-12-31)
 
 ### 一屏开播导播舱、真 3D VRM 桌宠与全息登舰特效全面升级

@@ -529,11 +529,69 @@ def _make_blivedm_handler_class():
             # SEND_GIFT already carries individual gift counts; ignore COMBO_SEND to avoid duplicate triggers.
             return
 
+        def _on_entry_effect(self, client, command: dict) -> None:
+            data = command.get("data") or {}
+            uid = _safe_uid(data.get("uid"))
+            priv = int(data.get("privilege_type") or 0) or None
+            cw = str(data.get("copy_writing") or "")
+            uname = "大航海成员"
+            if "<%" in cw and "%>" in cw:
+                uname = cw.split("<%", 1)[1].split("%>", 1)[0].strip() or uname
+            cached = self._adapter.lookup_user(uid)
+            ev = LiveEvent(
+                type="enter",
+                room_id=str(client.room_id or self._adapter.status.room_id),
+                user=LiveUser(
+                    platform_user_id=uid,
+                    display_name=uname,
+                    avatar_url=data.get("face") or cached.get("avatar_url"),
+                    medal_name=cached.get("medal_name"),
+                    medal_level=cached.get("medal_level"),
+                    guard_level=priv,
+                ),
+                payload=LivePayload(raw_type="ENTRY_EFFECT"),
+                source="blivedm_web",
+                event_id=_ev_id("ee", uid, priv, time.monotonic_ns()),
+                occurred_at=int(time.time() * 1000),
+            )
+            self._adapter.spawn_task(self._adapter.emit_from_handler(ev))
+
+    _Handler._CMD_CALLBACK_DICT["ENTRY_EFFECT"] = _Handler._on_entry_effect  # type: ignore[assignment]
     _Handler._CMD_CALLBACK_DICT["LIKE_INFO_V3_CLICK"] = _Handler._on_like_click  # type: ignore[assignment]
     _Handler._CMD_CALLBACK_DICT["LIVE"] = _Handler._on_live_status_change  # type: ignore[assignment]
     _Handler._CMD_CALLBACK_DICT["PREPARING"] = _Handler._on_live_status_change  # type: ignore[assignment]
     _Handler._CMD_CALLBACK_DICT["COMBO_SEND"] = _Handler._on_combo_send  # type: ignore[assignment]
     return _Handler
+
+
+async def fetch_active_guard_roster(room_id: int, ruid: int | None = None) -> list[dict[str, Any]]:
+    """Fetch active Bilibili guard roster (best-effort, non-blocking fallback to [])."""
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=6)) as session:
+            if not ruid:
+                async with session.get(f"https://api.live.bilibili.com/room/v1/Room/room_init?id={room_id}") as r:
+                    j = await r.json()
+                    ruid = int((j.get("data") or {}).get("uid") or 0)
+            if not ruid:
+                return []
+            url = f"https://api.live.bilibili.com/xlive/app-room/v2/guardTab/topList?roomid={room_id}&ruid={ruid}&page=1&page_size=29"
+            async with session.get(url) as r:
+                j = await r.json()
+                data = j.get("data") or {}
+                out: list[dict[str, Any]] = []
+                for item in (data.get("top3") or []) + (data.get("list") or []):
+                    uid = str(item.get("uid") or "").strip()
+                    if uid:
+                        out.append({
+                            "uid": uid,
+                            "display_name": str(item.get("username") or "舰长"),
+                            "guard_level": int(item.get("guard_level") or 3),
+                            "medal_level": int((item.get("medal_info") or {}).get("medal_level") or 0),
+                            "face": str(item.get("face") or ""),
+                        })
+                return out
+    except Exception:
+        return []
 
 
 _BlivedmBridgeHandler = _make_blivedm_handler_class()

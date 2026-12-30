@@ -41,42 +41,15 @@ const currentHelp = computed(() => PAGE_HELP[route.path] || PAGE_HELP['/'])
 
 const navGroups = [
   {
-    label: '开播台',
+    label: '演播工作台',
     items: [
-      { to: '/', label: '开播总控', icon: 'dashboard', badge: () => 0 },
-      { to: '/celebration', label: '冬日与庆典', icon: 'celebration', badge: () => state.celebration?.wishes?.length || 0 },
-      { to: '/games', label: '互动游乐场', icon: 'games', badge: () => state.games?.length || 0 },
-      { to: '/widgets', label: 'OBS 挂件', icon: 'widgets', badge: () => 0 },
-    ],
-  },
-  {
-    label: '观众互动',
-    items: [
-      { to: '/songs', label: '歌回点歌', icon: 'songs', badge: () => state.songs?.queue?.length || 0 },
-      { to: '/marshmallow', label: '棉花糖箱', icon: 'marshmallow', badge: () => state.marshmallow?.items?.length || 0 },
-      { to: '/raffle', label: '弹幕抽奖', icon: 'raffle', badge: () => (state.raffle?.state === 'collecting' ? state.raffle?.participant_count || 0 : 0) },
-      { to: '/poll', label: '弹幕投票', icon: 'poll', badge: () => (state.poll?.state === 'active' ? state.poll?.total_votes || 0 : 0) },
-      { to: '/draw', label: '随机抽签', icon: 'draw', badge: () => 0 },
-      { to: '/scratch', label: '弹幕刮刮乐', icon: 'celebration', badge: () => (state.scratch?.active ? 1 : 0) },
-      { to: '/review', label: '滑卡评鉴', icon: 'stamp', badge: () => (state.review?.queue?.length || 0) + (state.review?.current ? 1 : 0) },
-      { to: '/queue', label: '弹幕排队', icon: 'queue', badge: () => state.queue?.total || 0 },
-    ],
-  },
-  {
-    label: '氛围与复盘',
-    items: [
-      { to: '/gifts', label: '礼物特效', icon: 'gifts', badge: () => 0 },
-      { to: '/checkin', label: '签到与播报', icon: 'checkin', badge: () => 0 },
-      { to: '/impression', label: '数据与复盘', icon: 'impression', badge: () => 0 },
-    ],
-  },
-  {
-    label: '连接与系统',
-    items: [
-      { to: '/integrations', label: 'OBS/VTS 联动', icon: 'integrations', badge: () => 0 },
-      { to: '/history', label: '历史记录', icon: 'history', badge: () => 0 },
-      { to: '/settings', label: '外观与设置', icon: 'settings', badge: () => 0 },
-      { to: '/guide', label: '完整教程', icon: 'guide', badge: () => 0 },
+      { to: '/', label: '演播导播台', icon: 'dashboard', badge: () => 0 },
+      { to: '/fleet', label: '舰长席位', icon: 'checkin', badge: () => state.fleet?.members?.length || 0 },
+      { to: '/studio-fx', label: '视效与助眠', icon: 'gifts', badge: () => 0 },
+      { to: '/radio', label: '歌回与读信', icon: 'songs', badge: () => (state.songs?.queue?.length || 0) + (state.marshmallow?.items?.length || 0) },
+      { to: '/interact', label: '互动与抽奖', icon: 'raffle', badge: () => (state.scratch?.active ? 1 : 0) },
+      { to: '/arcade', label: '游乐场与庆典', icon: 'games', badge: () => state.games?.length || 0 },
+      { to: '/system', label: '复盘与系统', icon: 'settings', badge: () => 0 },
     ],
   },
 ]
@@ -305,16 +278,10 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
         <div class="spacer" />
         <div class="row" style="gap:6px;">
           <button class="btn btn-sm" @click="paletteOpen = true" title="全局快捷搜索 (Ctrl+K)">
-            <StudioIcon name="search" :size="14" /> 搜索 <code style="font-size:10px;opacity:0.7;">Ctrl+K</code>
+            <StudioIcon name="search" :size="14" /> 搜索
           </button>
           <button class="btn btn-sm" @click="preflightOpen = true" title="开播前 10 秒全链路自检">
             <StudioIcon name="checkin" :size="14" /> 自检
-          </button>
-          <button v-if="activeRealmLabel" class="btn btn-sm" @click="cycleThemeRealm" title="点击切换主题双域配色">
-            🎨 {{ activeRealmLabel }}
-          </button>
-          <button class="btn btn-sm" @click="cycleRenderTier" title="点击切换渲染画质档位（核显/均衡/旗舰）">
-            {{ state.settings?.render_tier === 'cinema' ? '✨ 旗舰' : state.settings?.render_tier === 'eco' ? '🍃 核显' : '⚡ 均衡' }}
           </button>
           <button class="btn btn-sm" @click="quickHighlight" title="记录高能切片时间戳 (Ctrl+Shift+M)">
             <StudioIcon name="highlight" :size="14" /> 打点
@@ -334,9 +301,6 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
             title="0.1秒清空 OBS 观众文字并暂停上屏 (Ctrl+Shift+X)"
           >
             <StudioIcon name="panic" :size="14" /> {{ state.panic_active ? '恢复' : '清屏' }}
-          </button>
-          <button class="btn btn-sm" @click="pageHelpOpen = !pageHelpOpen" title="查看本页使用说明">
-            <StudioIcon name="help" :size="14" /> 说明
           </button>
           <button class="btn btn-sm" @click="simOpen = !simOpen">
             <StudioIcon name="sim" :size="14" /> 试玩

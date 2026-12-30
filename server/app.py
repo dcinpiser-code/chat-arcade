@@ -44,6 +44,7 @@ from .modules.session_report import SessionReportModule
 from .modules.songs import SongRequestModule
 from .modules.swipe_review import SwipeReviewModule
 from .modules.widgets import WidgetsModule
+from .modules.fleet_lounge import FleetLoungeModule
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,7 @@ class ArcadeRuntime:
         self.quiz = QuizModule(self.store)
         self.marshmallow = MarshmallowModule(self.store)
         self.widgets = WidgetsModule(self.store)
+        self.fleet = FleetLoungeModule(self.store.data_dir)
         self.celebration = CelebrationModule(self.store)
         self.floral = FloralFrameModule(self.store)
         self.session_report = SessionReportModule()
@@ -263,6 +265,9 @@ class ArcadeRuntime:
         quiz_dirty = self.quiz.handle_event(event)
         scratch_dirty = self.scratch.handle_event(event)
         review_dirty = self.review.handle_event(event)
+        fleet_dirty, fleet_fx = self.fleet.handle_event(event)
+        if fleet_fx and not self.panic_active:
+            await self._broadcast_json(self.ws_clients, fleet_fx)
         marshmallow_dirty = self.marshmallow.handle_event(event, blocked_words=blocked_words)
         if self.impression.handle_event(event, blocked_words=blocked_words):
             self._impression_dirty = True
@@ -452,6 +457,7 @@ class ArcadeRuntime:
             "quiz": self.quiz.get_state(),
             "marshmallow": self.marshmallow.get_state(),
             "widgets": self.widgets.get_state(),
+            "fleet": self.fleet.get_state(),
             "celebration": self.celebration.get_state(),
             "floral": self.floral.get_summary(),
             "session_report": self.session_report.get_state(),
@@ -508,6 +514,9 @@ class ArcadeRuntime:
             return self.store.update_settings({"scene_preset": "chat", "active_view": "wordcloud"})
         if preset == "raffle":
             return self.store.update_settings({"scene_preset": "raffle", "active_view": "auto"})
+        if preset == "fleet":
+            self.fleet.update_config({"enabled": True})
+            return self.store.update_settings({"scene_preset": "fleet", "active_view": "fleet"})
         if preset == "asmr":
             pack = self.get_active_theme_pack()
             defs = pack.get("asmr_defaults") if isinstance(pack.get("asmr_defaults"), dict) else {}
@@ -1640,6 +1649,39 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
         await runtime.broadcast_state()
         return web.json_response({"ok": True, "data": st})
 
+    async def api_fleet_config(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req)
+        st = runtime.fleet.update_config(body)
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_fleet_profile(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req)
+        ukey = str(body.get("uid_key") or "").strip()
+        try:
+            st = runtime.fleet.update_profile(ukey, body)
+        except ValueError as exc:
+            return _json_error(str(exc))
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_fleet_action(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req)
+        ukey = str(body.get("uid_key") or "").strip()
+        st = runtime.fleet.trigger_action(ukey, str(body.get("action") or ""), str(body.get("bubble") or ""))
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_fleet_demo(_: web.Request) -> web.Response:
+        st = runtime.fleet.demo_spawn()
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
+    async def api_fleet_clear(_: web.Request) -> web.Response:
+        st = runtime.fleet.clear_present()
+        await runtime.broadcast_state()
+        return web.json_response({"ok": True, "data": st})
+
     async def api_session_reset(_: web.Request) -> web.Response:
         st = runtime.session_report.reset_session()
         await runtime.broadcast_state()
@@ -2078,6 +2120,11 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
     app.router.add_post("/api/widgets/goal", api_widgets_goal)
     app.router.add_post("/api/widgets/timer", api_widgets_timer)
     app.router.add_post("/api/widgets/asmr", api_widgets_asmr)
+    app.router.add_post("/api/fleet/config", api_fleet_config)
+    app.router.add_post("/api/fleet/profile", api_fleet_profile)
+    app.router.add_post("/api/fleet/action", api_fleet_action)
+    app.router.add_post("/api/fleet/demo", api_fleet_demo)
+    app.router.add_post("/api/fleet/clear", api_fleet_clear)
 
     app.router.add_post("/api/celebration/atmosphere", api_celeb_atmosphere)
     app.router.add_post("/api/celebration/mode", api_celeb_mode)

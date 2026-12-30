@@ -9,6 +9,7 @@ import FluidAuroraBg from '../components/FluidAuroraBg.vue'
 import ScratchCardStage from '../components/ScratchCardStage.vue'
 import SwipeReviewStage from '../components/SwipeReviewStage.vue'
 import SpinWheelStage from '../components/SpinWheelStage.vue'
+import FleetLoungeStage from '../components/FleetLoungeStage.vue'
 import { beatState, ensureBeatLoop } from '../vfx/audioBeat'
 import {
   chatFeed,
@@ -439,11 +440,17 @@ onUnmounted(() => {
   <!-- Panic Safe Mode: immediately blanks all viewer content on OBS -->
   <div v-if="state.panic_active" class="overlay-root" />
 
+  <!-- Fleet Lounge Stage (/overlay/fleet) -->
+  <div v-else-if="mode === 'fleet'" class="overlay-root" :class="{ 'preview-studio-bg': isPreviewBg }" :style="realmStyle">
+    <div v-if="isPreviewBg" class="preview-live-badge">LIVE · 大航海专属 QQ 秀席位</div>
+    <FleetLoungeStage :fleet="state.fleet" :preview-bg="isPreviewBg" />
+  </div>
+
   <!-- Archived 3D VRM Mascot Notice (/overlay/mascot) -->
   <div v-else-if="mode === 'mascot'" class="overlay-root" :class="{ 'preview-studio-bg': isPreviewBg }" :style="realmStyle">
     <div class="ov-card" style="max-width:460px;text-align:center;">
-      <div class="ov-pill" style="margin-bottom:8px;">📦 3D 桌宠已隔离封存</div>
-      <div class="ov-sub">已归档至 archive/vrm_mascot/，推荐使用低遮挡 2D 动态表情反应与深夜助眠状态签 (/overlay/asmr)。</div>
+      <div class="ov-pill" style="margin-bottom:8px;">已升级为大航海舰长席位</div>
+      <div class="ov-sub">请使用全新底部专属 QQ 秀席位独立源：<code>/overlay/fleet</code></div>
     </div>
   </div>
 
@@ -607,9 +614,24 @@ onUnmounted(() => {
     </transition>
 
     <template v-if="mode !== 'gifts' && mode !== 'alerts'">
+      <!-- ASMR Sanctuary inside Main Overlay -->
+      <div v-if="effectiveView === 'asmr'" class="ov-card" style="min-width:480px;max-width:580px;background:rgba(8,12,26,0.78);border:1px solid rgba(155,228,255,0.28);box-shadow:0 12px 36px rgba(92,200,255,0.12);">
+        <div class="ov-head" style="justify-content:space-between;">
+          <span class="ov-pill" style="background:rgba(92,200,255,0.14);color:#9be4ff;">🎧 {{ state.widgets?.asmr?.mic_label || '双耳收音中' }}</span>
+          <span class="ov-timer" style="font-size:12px;color:#94a3b8;">发「点单 触发音」排麦</span>
+        </div>
+        <div style="font-size:24px;font-weight:800;color:#e2e8f0;margin:8px 0 4px;">
+          当前触发音：{{ state.widgets?.asmr?.current_trigger || '温柔轻语' }}
+        </div>
+        <div style="font-size:13px;color:#93aed3;">{{ state.widgets?.asmr?.mood_note || '调低亮度 · 安心入睡 ✨' }}</div>
+      </div>
+
+      <!-- Fleet Lounge inside Main Overlay -->
+      <FleetLoungeStage v-else-if="effectiveView === 'fleet'" :fleet="state.fleet" :preview-bg="isPreviewBg" />
+
       <!-- Celebration Stage inside Main Overlay -->
       <CelebrationStage
-        v-if="effectiveView === 'celebration'"
+        v-else-if="effectiveView === 'celebration'"
         :celebration="state.celebration"
         :list-limit="overlayListLimit"
         :has-stickers="hasStickers"

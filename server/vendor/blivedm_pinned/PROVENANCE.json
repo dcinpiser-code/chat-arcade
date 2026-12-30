@@ -1,0 +1,156 @@
+{
+  "project": "xfgryujk/blivedm",
+  "commit": "3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6",
+  "license": "MIT",
+  "date": "2026-10-07",
+  "purpose": "Vendored MIT Bilibili live protocol client.",
+  "files": [
+    {
+      "path": "LICENSE",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/LICENSE",
+      "route": "direct",
+      "sha256": "2a07a2e21ac1a4de3a3530caa08c7f2cf3d3577fe5fa5c94b691529141418b50",
+      "bytes": 1064
+    },
+    {
+      "path": "README.md",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/README.md",
+      "route": "direct",
+      "sha256": "bde5aa170c1ebebe7b4979c11d259e3b246ea332aa5af7f4567317ba16115660",
+      "bytes": 613
+    },
+    {
+      "path": "pyproject.toml",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/pyproject.toml",
+      "route": "direct",
+      "sha256": "f6fcba999abe07c90c88587ab7d9887d3206a88c4525f4726492dd1d3fb01847",
+      "bytes": 1444
+    },
+    {
+      "path": "blivedm/__init__.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/__init__.py",
+      "route": "direct",
+      "sha256": "e1d2e4aa477b72fceefaac803666276cdfc8b614239b467b97bef41c3a342679",
+      "bytes": 94
+    },
+    {
+      "path": "blivedm/utils.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/utils.py",
+      "route": "direct",
+      "sha256": "8c5012d19bb6d8ceb1970976d30f54eeabd9704e1c5e629c9210c9511632d25d",
+      "bytes": 630
+    },
+    {
+      "path": "blivedm/handlers.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/handlers.py",
+      "route": "direct",
+      "sha256": "b5f899d658cb757345871bd02367b2e00ca2c400012b06b5a930683d0ad5ab49",
+      "bytes": 10102
+    },
+    {
+      "path": "blivedm/clients/__init__.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/clients/__init__.py",
+      "route": "direct",
+      "sha256": "f75b8721435763ea1446dcfa41f6a06e32df6dd387ae996bc79c7c96b464bec9",
+      "bytes": 68
+    },
+    {
+      "path": "blivedm/clients/web.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/clients/web.py",
+      "route": "direct",
+      "sha256": "337b6183c0953811836247fff67823f8dd195252fd8e447901853e439e756576",
+      "bytes": 14265
+    },
+    {
+      "path": "blivedm/clients/ws_base.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/clients/ws_base.py",
+      "route": "direct",
+      "sha256": "4a206f4aab7470da6dd47a5fc54ee191eded3d1bd16a501ea306f86c98ee6d59",
+      "bytes": 16832
+    },
+    {
+      "path": "blivedm/clients/open_live.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/clients/open_live.py",
+      "route": "direct",
+      "sha256": "b9a57fe81c36bdf976c4e6f815a5d3a5e165cff4b37055a078c0ba8dd3322fec",
+      "bytes": 11309
+    },
+    {
+      "path": "blivedm/models/__init__.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/models/__init__.py",
+      "route": "direct",
+      "sha256": "8b084a9f378124b2b1a51563bf3c22444eb7ff33692017da28b2136ae56987ed",
+      "bytes": 24
+    },
+    {
+      "path": "blivedm/models/web.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/models/web.py",
+      "route": "direct",
+      "sha256": "77c2fa23448555eb2036160b4b52cb179e78f5c5b40ee359d33244d65446006d",
+      "bytes": 18471
+    },
+    {
+      "path": "blivedm/models/open_live.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/models/open_live.py",
+      "route": "direct",
+      "sha256": "35e2780f5cd164d02b07fa51dc8c29a10eb4f52ccf95b1b289f8d10bcae75599",
+      "bytes": 16643
+    },
+    {
+      "path": "blivedm/models/pb.py",
+      "source_url": "https://raw.githubusercontent.com/xfgryujk/blivedm/3bf17fe862b8c2fc6bc04c81c3f0c5db95de93d6/blivedm/models/pb.py",
+      "route": "direct",
+      "sha256": "c8d9e31ba7b4e62e8302bb900ff3fb3ea46e62e9f98bd80577c3d68ab089c811",
+      "bytes": 3277
+    }
+  ],
+  "local_changes": "Nested audience identity field and matching outer/nested identity resolution in the two recorded runtime derivatives.",
+  "runtime_import": "vendor.blivedm_pinned.blivedm (all upstream imports are relative; no sys.path mutation)",
+  "declared_upstream_dependencies": [
+    "aiohttp~=3.9.0",
+    "Brotli~=1.1.0",
+    "pure-protobuf~=3.1.2",
+    "yarl~=1.9.3"
+  ],
+  "dependency_note": "Desktop runtime dependencies use locked package versions.",
+  "vendored_runtime_files": [
+    "__init__.py",
+    "blivedm/__init__.py",
+    "blivedm/clients/__init__.py",
+    "blivedm/clients/open_live.py",
+    "blivedm/clients/web.py",
+    "blivedm/clients/ws_base.py",
+    "blivedm/handlers.py",
+    "blivedm/models/__init__.py",
+    "blivedm/models/open_live.py",
+    "blivedm/models/pb.py",
+    "blivedm/models/web.py",
+    "blivedm/utils.py",
+    "LICENSE"
+  ],
+  "upstream_file_hash_scope": "Original fetched upstream files at recorded commit. Local runtime derivatives listed separately below.",
+  "runtime_local_derivatives": [
+    {
+      "path": "blivedm/models/pb.py",
+      "before_sha256": "c8d9e31ba7b4e62e8302bb900ff3fb3ea46e62e9f98bd80577c3d68ab089c811",
+      "change": "Read nested UserInfo uid protobuf field 1 and reject conflicting nonzero outer/nested IDs; preserve zero as unknown.",
+      "reference_url": "https://github.com/Akokk0/bilibili-notify/blob/73d7a205bddacc5d6d0e07e9561451c68bec1d7a/packages/blive/src/interact-word-v2-proto.ts",
+      "reference_kind": "schema and parser behavior only; no source code copied",
+      "runtime_sha256": "cccc15198a7bc6c9831da7b19a27dc1b14d25045aab30651a92a4dcf0edf3258"
+    },
+    {
+      "path": "blivedm/models/web.py",
+      "before_sha256": "77c2fa23448555eb2036160b4b52cb179e78f5c5b40ee359d33244d65446006d",
+      "change": "Read nested UserInfo uid protobuf field 1 and reject conflicting nonzero outer/nested IDs; preserve zero as unknown.",
+      "reference_url": "https://github.com/Akokk0/bilibili-notify/blob/73d7a205bddacc5d6d0e07e9561451c68bec1d7a/packages/blive/src/interact-word-v2-proto.ts",
+      "reference_kind": "schema and parser behavior only; no source code copied",
+      "runtime_sha256": "e42882c645cab7ff7794bd9608f9d087c0c4c81647afde707d4a933587a15cdc"
+    }
+  ],
+  "runtime_dependency_versions": [
+    "aiohttp==3.13.2",
+    "Brotli==1.2.0",
+    "pure-protobuf==3.1.5",
+    "yarl==1.22.0"
+  ]
+}

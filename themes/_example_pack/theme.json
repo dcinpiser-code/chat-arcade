@@ -1,0 +1,34 @@
+{
+  "id": "my_streamer",
+  "name": "我的专属主题示例",
+  "description": "复制本目录并修改 id 与文案，放入自己的 PNG/GIF 表情贴纸即可打包成 .zip 主题包。",
+  "palette": {
+    "accent": "#5CC8FF",
+    "accent_soft": "#9BE4FF",
+    "accent_alt": "#8B8BFF",
+    "gold": "#F3D08B"
+  },
+  "labels": {
+    "fan_name": "小伙伴",
+    "fan_team": "联合应援队",
+    "host_name": "主播",
+    "venue_name": "专属游乐场",
+    "mascot_name": "专属小萌宠",
+    "idle_banner": "欢迎来到直播间，发弹幕一起玩 ✨"
+  },
+  "checkin_titles": ["新朋友", "常客", "老熟人", "铁粉", "资深陪伴"],
+  "quiz_bank": [],
+  "game_overrides": {
+    "bonk_keywords": [["贴贴", "爱你"], "💖"],
+    "claw_special_ball": {
+      "name": "专属心愿球",
+      "emoji": "🎀",
+      "wish": "请主播念一句粉丝留言！"
+    },
+    "monopoly_home": "专属游乐场",
+    "teatrick_title": "猜猜哪杯甜",
+    "bossraid_bonus_keywords": ["加油"]
+  },
+  "has_stickers": true,
+  "private_pack": false
+}

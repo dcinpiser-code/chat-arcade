@@ -1,0 +1,54 @@
+{
+  "id": "default",
+  "name": "深海磨砂",
+  "description": "纯净通用水蓝极光主题，不含任何第三方角色素材。",
+  "palette": {
+    "accent": "#5CC8FF",
+    "accent_soft": "#9BE4FF",
+    "accent_alt": "#8B8BFF",
+    "gold": "#F3D08B"
+  },
+  "labels": {
+    "fan_name": "小伙伴",
+    "fan_team": "弹幕联合队",
+    "host_name": "主播",
+    "venue_name": "弹幕游乐场",
+    "mascot_name": "陪伴小宠",
+    "idle_banner": "发送弹幕一起玩吧 ✨"
+  },
+  "checkin_titles": ["新朋友", "常客", "老熟人", "铁粉", "资深陪伴"],
+  "sample_nicknames": [
+    "前排观众",
+    "元气弹幕君",
+    "深夜听众",
+    "歌回爱好者",
+    "好运满满",
+    "摸鱼同学",
+    "热心观众",
+    "前排打卡"
+  ],
+  "sample_impressions": [
+    "声音超好听",
+    "深夜陪伴神器",
+    "整活天花板",
+    "超级宠粉",
+    "氛围拉满",
+    "唱功绝了",
+    "今日好运",
+    "欢乐源泉"
+  ],
+  "quiz_bank": [],
+  "game_overrides": {
+    "bonk_keywords": [],
+    "claw_special_ball": {
+      "name": "心愿彩蛋球",
+      "emoji": "🌟",
+      "wish": "请主播比个心！"
+    },
+    "monopoly_home": "开播起点",
+    "teatrick_title": "猜猜哪杯甜",
+    "bossraid_bonus_keywords": []
+  },
+  "has_stickers": false,
+  "private_pack": false
+}

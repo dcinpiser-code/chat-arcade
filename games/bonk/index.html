@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>互动抛抛乐 · Chat Arcade</title>
+<style>
+  :root { --ink: #162a4c; --blue: #3ba7f0; --pink: #f47ca0; --gold: #f5b942; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+  .stage {
+    position: relative; width: 780px; max-width: 96vw; height: 430px; margin: 12px auto;
+    border-radius: 22px;
+    background: radial-gradient(circle at 50% 80%, rgba(22, 38, 76, 0.88), rgba(8, 14, 30, 0.92));
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1.5px solid rgba(155, 228, 255, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 18px 44px rgba(3, 7, 20, 0.6);
+    overflow: hidden;
+  }
+  .hud {
+    position: absolute; top: 12px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; z-index: 4;
+  }
+  .title {
+    padding: 5px 13px; border-radius: 999px; background: rgba(15, 24, 46, 0.85); border: 1px solid rgba(155,228,255,0.4);
+    font-size: 13.5px; font-weight: 800; color: #f3f8ff;
+  }
+  .combo {
+    padding: 5px 14px; border-radius: 999px; background: rgba(243, 208, 139, 0.2);
+    border: 1px solid rgba(243, 208, 139, 0.5); font-size: 14px; font-weight: 900; color: #f3d08b;
+  }
+  .mvp-bar {
+    position: absolute; bottom: 10px; left: 16px; right: 16px;
+    display: flex; justify-content: center; gap: 8px; pointer-events: none; z-index: 4;
+  }
+  .mvp-chip {
+    padding: 3px 11px; border-radius: 999px; background: rgba(255,255,255,0.92);
+    border: 2px solid var(--gold); font-size: 12px; font-weight: 800; color: var(--ink);
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  body.panic .stage { opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="hud">
+    <div class="title">🎯 互动抛抛乐 · 发「666 / 贴贴 / 哈哈 / 丢」互动！</div>
+    <div class="combo" id="combo">热场进度 0/25</div>
+  </div>
+  <canvas id="cv" width="780" height="430"></canvas>
+  <div class="mvp-bar" id="mvpBar"></div>
+</div>
+<script src="/games/_shared/sfx.js"></script>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  let muted = params.get('mute') === '1';
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const comboEl = document.getElementById('combo');
+  const mvpBarEl = document.getElementById('mvpBar');
+
+  let theme = 'default';
+  
+
+  // Map natural live-chat banter directly to cute props!
+  const CHAT_MAP = [
+    [['贴贴', '抱抱', '爱你', '喜欢', '比心', '可爱', 'mua'], '💖'],
+    [['666', '好听', '打call', '牛', '好耶', '神'], '✨'],
+    [['哈哈', '233', '笑死', '草'], '🌱'],
+    [['？', '?', '问号', '啊？'], '❓'],
+    [['功德', '木鱼'], '🪵'],
+    
+    [['机械兔', '兔兔'], '🐰'],
+    [['蓝鸢尾', '鸢尾'], '🌸'],
+    [['干杯', '好喝', '吨吨'], '🥂'],
+    [['小鱼', '摸鱼', '钓鱼'], '🐟'],
+  ];
+  const DEFAULT_PROPS = ['🌸', '🦋', '🍌', '💖', '✨', '🍓', '🫧', '🔔'];
+
+  const items = [];
+  const pops = [];
+  const mvpScores = new Map();
+  const userCooldown = new Map();
+  let combo = 0;
+  let squash = 0;
+  const TARGET = { x: 390, y: 326, r: 62 };
+
+  function getUkey(ev, uname) {
+    if (ev.user?.platform_user_id) return `u:${ev.user.platform_user_id}`;
+    if (ev.user?.open_id) return `o:${ev.user.open_id}`;
+    return `n:${uname}`;
+  }
+
+  const mascotImg = new Image();
+  let mascotLoaded = false;
+  mascotImg.onload = () => { mascotLoaded = true; };
+  mascotImg.src = '/games/_shared/art/chibi_1.png';
+
+  function playBoop(pitch = 540) {
+    if (window.CA_SFX) window.CA_SFX.pop(Math.floor((pitch - 400) / 45), muted);
+  }
+
+  function renderMvp() {
+    const top = Array.from(mvpScores.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    mvpBarEl.textContent = '';
+    for (let i = 0; i < top.length; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'mvp-chip';
+      sp.textContent = `🏆 互动#${i + 1} ${top[i][0]} ×${top[i][1]}`;
+      mvpBarEl.appendChild(sp);
+    }
+  }
+
+  function spawnProp(emoji, uname, label = '') {
+    if (items.length > 48) items.shift();
+    const fromLeft = Math.random() < 0.5;
+    const startX = fromLeft ? 28 : cv.width - 28;
+    const startY = 95 + Math.random() * 115;
+    const flightFrames = 36 + Math.random() * 14;
+    const vx = (TARGET.x + (Math.random() - 0.5) * 44 - startX) / flightFrames;
+    const vy = (TARGET.y - 30 - startY - 0.5 * 0.42 * flightFrames * flightFrames) / flightFrames;
+    items.push({
+      x: startX, y: startY, vx, vy,
+      rot: 0, vrot: (fromLeft ? 1 : -1) * (0.12 + Math.random() * 0.14),
+      emoji, uname, label: label.slice(0, 8), hit: false, life: 130,
+    });
+  }
+
+  function triggerFever(uname) {
+    pops.push({ x: TARGET.x, y: 120, text: `🌟 全民狂欢时刻！感谢 ${uname} 引爆 25 连击！`, life: 70 });
+    for (let i = 0; i < 12; i++) {
+      setTimeout(() => spawnProp(DEFAULT_PROPS[i % DEFAULT_PROPS.length], '狂欢星雨'), i * 60);
+    }
+  }
+
+  function step() {
+    squash *= 0.84;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.vy += 0.42;
+      it.x += it.vx;
+      it.y += it.vy;
+      it.rot += it.vrot;
+      it.life -= 1;
+
+      if (!it.hit && Math.hypot(it.x - TARGET.x, it.y - TARGET.y) < TARGET.r + 14) {
+        it.hit = true;
+        it.vy = -6.2 - Math.random() * 2.4;
+        it.vx = (it.x < TARGET.x ? -1 : 1) * (2.5 + Math.random() * 3.2);
+        squash = 1.0;
+        combo += 1;
+        const gauge = combo % 25;
+        comboEl.textContent = gauge === 0 ? `🔥 热场连击 ×${combo}!` : `热场连击 ${gauge}/25（总×${combo}）`;
+        playBoop(440 + (combo % 8) * 45);
+        if (it.uname !== '狂欢星雨') {
+          mvpScores.set(it.uname, (mvpScores.get(it.uname) || 0) + 1);
+          if (mvpScores.size > 300) {
+            const firstKey = mvpScores.keys().next().value;
+            if (firstKey !== undefined) mvpScores.delete(firstKey);
+          }
+          renderMvp();
+          const tag = it.label ? `${it.uname}: ${it.label}` : `咚! ${it.uname}`;
+          pops.push({ x: it.x, y: it.y - 18, text: tag, life: 38 });
+          if (gauge === 0) triggerFever(it.uname);
+        }
+      }
+      if (it.life <= 0 || it.y > cv.height + 50) items.splice(i, 1);
+    }
+    for (let i = pops.length - 1; i >= 0; i--) {
+      pops[i].y -= 0.85;
+      if (--pops[i].life <= 0) pops.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+
+    // Soft frosted midnight-glass stage cushion
+    const padGrad = ctx.createRadialGradient(TARGET.x, 384, 12, TARGET.x, 386, 86);
+    padGrad.addColorStop(0, 'rgba(92, 200, 255, 0.28)');
+    padGrad.addColorStop(1, 'rgba(15, 23, 42, 0.86)');
+    ctx.fillStyle = padGrad;
+    ctx.strokeStyle = 'rgba(243, 208, 139, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(TARGET.x, 386, 86, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(TARGET.x, 382);
+    ctx.scale(1 + squash * 0.22, 1 - squash * 0.2);
+    if (mascotLoaded) {
+      ctx.drawImage(mascotImg, -64, -128, 128, 128);
+    } else {
+      ctx.font = '88px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('🐾', 0, 0);
+    }
+    ctx.restore();
+
+    for (const it of items) {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(it.rot);
+      ctx.font = '34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(it.emoji, 0, 0);
+      ctx.restore();
+    }
+
+    for (const p of pops) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p.life / 18);
+      ctx.font = '900 14.5px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#fff';
+      ctx.strokeText(p.text, p.x, p.y);
+      ctx.fillStyle = '#162a4c';
+      ctx.fillText(p.text, p.x, p.y);
+      ctx.restore();
+    }
+  }
+
+  let lastTs = performance.now();
+  let accMs = 0;
+  const STEP_MS = 1000 / 60;
+  function loop(now) {
+    if (!document.hidden) {
+      accMs = Math.min(accMs + Math.max(0, now - lastTs), STEP_MS * 4);
+      while (accMs >= STEP_MS) {
+        step();
+        accMs -= STEP_MS;
+      }
+      draw();
+    }
+    lastTs = now;
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  function handleEvent(ev) {
+    if (!ev) return;
+    const uname = ev.user?.display_name || '观众';
+    const ukey = getUkey(ev, uname);
+    if (ev.type === 'danmaku') {
+      const now = Date.now();
+      if (now - (userCooldown.get(ukey) || 0) < 1200) return;
+      const txt = (ev.payload?.text || '').replace(/\u3000/g, ' ').trim();
+      const lower = txt.toLowerCase();
+      for (const [keys, em] of CHAT_MAP) {
+        if (keys.some(k => lower.includes(k))) {
+          userCooldown.set(ukey, now);
+          spawnProp(em, uname, txt);
+          return;
+        }
+      }
+      if (txt.startsWith('丢') || txt.startsWith('投') || lower === 'bonk') {
+        userCooldown.set(ukey, now);
+        const rest = txt.slice(1).trim();
+        const em = DEFAULT_PROPS[Math.floor(Math.random() * DEFAULT_PROPS.length)];
+        spawnProp(em, uname, rest);
+      }
+    } else if (ev.type === 'gift' || ev.type === 'super_chat' || ev.type === 'guard') {
+      const burst = Math.min(10, Math.max(3, (ev.payload?.gift_count || 3)));
+      for (let i = 0; i < burst; i++) {
+        setTimeout(() => spawnProp(DEFAULT_PROPS[i % DEFAULT_PROPS.length], uname, '礼物暴击'), i * 85);
+      }
+    }
+  }
+
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  function connect() {
+    const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
+    ws.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'welcome' || msg.type === 'theme') {
+          theme = msg.theme || 'default';
+          muted = !!msg.quiet_mode;
+          document.body.classList.toggle('panic', !!msg.panic_active);
+          if (window.CA_SFX) {
+            window.CA_SFX.setConfig({
+              muted,
+              enabled: msg.sound_enabled !== false,
+              volume: typeof msg.sound_volume === 'number' ? msg.sound_volume : 0.6,
+            });
+          }
+          const pack = msg.theme_pack || {};
+          const stickers = pack.stickers || msg.stickers || [];
+          const base = pack.stickers_base_url || '';
+          const nextSrc = (pack.has_stickers && stickers.length && base)
+            ? `${base}/${stickers[0]}`
+            : '/games/_shared/art/chibi_1.png';
+          if (mascotImg.src !== nextSrc && !mascotImg.src.endsWith(nextSrc)) {
+            mascotLoaded = false;
+            mascotImg.src = nextSrc;
+          }
+        } else if (msg.type === 'panic_clear') {
+          document.body.classList.toggle('panic', !!msg.panic_active);
+        } else if (msg.type === 'event') {
+          handleEvent(msg.data);
+        }
+      } catch {}
+    };
+    ws.onclose = () => setTimeout(connect, 2000);
+  }
+  connect();
+})();
+</script>
+</body>
+</html>

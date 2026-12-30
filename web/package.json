@@ -1,0 +1,29 @@
+{
+  "name": "chat-arcade-web",
+  "version": "11.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.7.0",
+    "@types/three": "^0.188.0",
+    "canvas-confetti": "^1.9.4",
+    "gsap": "^3.15.1",
+    "lottie-web": "^5.13.0",
+    "lucide-vue-next": "^0.544.0",
+    "three": "^0.188.0",
+    "vue": "^3.5.22",
+    "vue-router": "^4.5.1"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.7",
+    "vue-tsc": "^3.0.8"
+  }
+}

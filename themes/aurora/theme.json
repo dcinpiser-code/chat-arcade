@@ -1,0 +1,36 @@
+{
+  "id": "aurora",
+  "name": "极光幻紫（通用主题）",
+  "description": "冷调极光紫与薄荷青玻璃态主题，适合深夜歌回与游戏直播。",
+  "palette": {
+    "accent": "#A78BFA",
+    "accent_soft": "#6EE7B7",
+    "accent_alt": "#38BDF8",
+    "gold": "#FDE68A"
+  },
+  "labels": {
+    "fan_name": "旅人",
+    "fan_team": "极光小分队",
+    "host_name": "主播",
+    "venue_name": "极光观测站",
+    "mascot_name": "极光小宠",
+    "idle_banner": "极光已点亮，发弹幕一起玩 ✨"
+  },
+  "checkin_titles": ["初见星芒", "极光漫步者", "星云守望者", "幻境同行人", "永恒极光星"],
+  "sample_nicknames": ["极光漫步", "薄荷汽水", "星夜听歌", "前排观测员", "好运锦鲤"],
+  "sample_impressions": ["极光氛围绝了", "深夜电台超治愈", "歌单宝藏", "互动好玩"],
+  "quiz_bank": [],
+  "game_overrides": {
+    "bonk_keywords": [],
+    "claw_special_ball": {
+      "name": "极光许愿球",
+      "emoji": "🌌",
+      "wish": "请主播送出一句晚安祝福！"
+    },
+    "monopoly_home": "极光观测站",
+    "teatrick_title": "猜猜哪杯甜 · 极光版",
+    "bossraid_bonus_keywords": []
+  },
+  "has_stickers": false,
+  "private_pack": false
+}

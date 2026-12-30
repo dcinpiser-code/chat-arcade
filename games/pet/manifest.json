@@ -1,0 +1,16 @@
+{
+  "id": "pet",
+  "name": "桌面小宠与木鱼",
+  "version": "4.0.0",
+  "author": "Chat Arcade",
+  "description": "弹幕陪伴养成 + 敲木鱼！发「功德 / 木鱼 / 敲」敲响木鱼积攒功德，发「投喂 / 摸摸 / 打call」陪伴成长。",
+  "entry": "index.html",
+  "commands": [
+    "功德",
+    "木鱼",
+    "投喂",
+    "摸摸",
+    "打call"
+  ],
+  "builtin": true
+}

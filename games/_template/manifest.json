@@ -1,0 +1,9 @@
+{
+  "id": "my-game",
+  "name": "示例小游戏模板",
+  "version": "1.0.0",
+  "author": "Your Name",
+  "description": "复制此目录并修改 id 即可接入 Chat Arcade 的统一直播事件流。",
+  "entry": "index.html",
+  "commands": ["你好"]
+}

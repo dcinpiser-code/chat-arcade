@@ -1,0 +1,17 @@
+{
+  "id": "avatars",
+  "name": "挂机小人条",
+  "version": "5.0.0",
+  "author": "Chat Arcade",
+  "description": "OBS 底部常驻透明小人条！发任意弹幕即空降头顶名字的 Q 版小人，支持「跳 / 坐 / 跳舞 / 贴贴 / 决斗 / 放烟花」。",
+  "entry": "index.html",
+  "commands": [
+    "跳",
+    "坐",
+    "贴贴",
+    "决斗",
+    "木鱼",
+    "跳舞"
+  ],
+  "builtin": true
+}

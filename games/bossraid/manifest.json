@@ -1,0 +1,17 @@
+{
+  "id": "bossraid",
+  "name": "弹幕打 Boss",
+  "version": "4.0.0",
+  "author": "Chat Arcade",
+  "description": "全直播间一起打 Boss！发「打/冲/666」攻击，危险时齐刷「盾」挡住激光，满能发「大招」终结！",
+  "commands": [
+    "打",
+    "冲",
+    "666",
+    "盾",
+    "大招",
+    "贴贴"
+  ],
+  "entry": "index.html",
+  "builtin": true
+}

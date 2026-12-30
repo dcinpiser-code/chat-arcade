@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Chat Arcade 游戏插件模板</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; color: #f4f7ff; overflow: hidden; }
+  .box {
+    margin: 24px auto; max-width: 520px; padding: 18px 22px; border-radius: 20px;
+    background: rgba(10, 14, 26, 0.88); border: 1.5px solid rgba(155, 228, 255, 0.35);
+    backdrop-filter: blur(14px); transition: opacity 0.25s;
+  }
+  body.panic .box { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h3 style="margin:0 0 8px;">🎮 游戏插件模板</h3>
+  <p id="status" style="margin:0 0 6px; opacity:0.85;">正在连接 /ws/game …</p>
+  <p id="last" style="margin:0; color:#fde68a; font-weight:700;">等待事件…</p>
+</div>
+<script src="/games/_shared/sfx.js"></script>
+<script>
+let quietMode = false;
+let retryMs = 1500;
+function connectWs() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
+  ws.onopen = () => {
+    retryMs = 1500;
+    document.getElementById('status').textContent = '已连接到 Chat Arcade 事件桥接！';
+  };
+  ws.onclose = () => {
+    setTimeout(connectWs, retryMs);
+    retryMs = Math.min(5000, retryMs + 1000);
+  };
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'welcome' || msg.type === 'theme') {
+        quietMode = !!msg.quiet_mode;
+        document.body.classList.toggle('panic', !!msg.panic_active);
+        if (window.CA_SFX) {
+          window.CA_SFX.setConfig({
+            muted: quietMode,
+            enabled: msg.sound_enabled !== false,
+            volume: typeof msg.sound_volume === 'number' ? msg.sound_volume : 0.6,
+          });
+        }
+      } else if (msg.type === 'panic_clear') {
+        document.body.classList.toggle('panic', !!msg.panic_active);
+      } else if (msg.type === 'event') {
+        const ev = msg.data;
+        document.getElementById('last').textContent = `${ev.user?.display_name || ''}: ${ev.payload?.text || ev.payload?.gift_name || ev.type}`;
+      }
+    } catch {}
+  };
+}
+connectWs();
+</script>
+</body>
+</html>

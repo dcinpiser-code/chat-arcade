@@ -1,0 +1,14 @@
+{
+  "id": "monopoly",
+  "name": "直播间大富翁",
+  "version": "4.0.0",
+  "author": "Chat Arcade",
+  "description": "发「掷骰 / 冲」动画掷骰逐格跑图！支持地标冠名权、路过致敬与全员「接好运」红包狂欢。",
+  "entry": "index.html",
+  "commands": [
+    "掷骰",
+    "冲",
+    "接好运"
+  ],
+  "builtin": true
+}

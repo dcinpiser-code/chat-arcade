@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>桌面小宠与木鱼 · Chat Arcade</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: transparent; color: #f4f7ff; font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; overflow: hidden; }
+  .wrap { width: 100vw; height: 100vh; padding: 16px; display: flex; align-items: center; justify-content: center; }
+  .card { width: min(480px, 94vw); padding: 18px 22px; border-radius: 22px; background: rgba(10, 14, 26, 0.86); border: 1px solid rgba(155, 228, 255, 0.25); backdrop-filter: blur(14px); display: flex; flex-direction: column; gap: 14px; position: relative; }
+  .card.light { background: rgba(250, 252, 255, 0.92); color: #0f172a; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .stage { display: flex; align-items: center; justify-content: space-around; gap: 16px; padding: 10px 0; position: relative; }
+  .mascot-box { width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; animation: floaty 3s ease-in-out infinite; }
+  .mascot-box img { width: 112px; height: 112px; object-fit: contain; }
+  .muyu-box { width: 120px; height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.08s; position: relative; }
+  .muyu-box.hit { transform: scale(0.88); }
+  .ring { position: absolute; width: 90px; height: 90px; border-radius: 50%; border: 2px solid #f3d08b; opacity: 0; pointer-events: none; }
+  .ring.pop { animation: ringPop 0.55s ease-out; }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes ringPop { 0% { transform: scale(0.7); opacity: 0.9; } 100% { transform: scale(1.6); opacity: 0; } }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 12.5px; text-align: center; }
+  .stat { padding: 8px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
+  .float-txt { position: absolute; right: 44px; top: 18px; font-weight: 900; color: #f3d08b; font-size: 15px; pointer-events: none; animation: riseUp 0.9s ease-out forwards; }
+  @keyframes riseUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-38px); } }
+  body.panic .wrap { opacity: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" id="card">
+    <div class="head">
+      <div style="font-size:17px;font-weight:900;" id="petName">🐾 陪伴小宠</div>
+      <div style="font-size:12px;opacity:0.8;">发 <b>功德/木鱼</b> · <b>投喂/摸摸/打call</b></div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="mascot-box" id="mascotBox">
+        <img id="defaultMascot" src="/games/_shared/art/chibi_0.png" style="width:116px;height:116px;object-fit:contain;" alt="" />
+        <img id="stickerMascot" style="display:none;" alt="" />
+      </div>
+      <div class="muyu-box" id="muyuBox">
+        <div class="ring" id="muyuRing"></div>
+        <img src="/games/_shared/art/woodfish.png" style="width:104px;height:96px;object-fit:contain;" alt="木鱼" />
+        <div style="font-size:11.5px;color:#f3d08b;font-weight:800;">敲木鱼</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat">等级 <b id="lv">Lv.1</b></div>
+      <div class="stat">心情 <b id="mood">88%</b></div>
+      <div class="stat">功德 <b id="merit" style="color:#f3d08b;">0</b></div>
+    </div>
+  </div>
+</div>
+<script src="/games/_shared/sfx.js"></script>
+<script>
+let quietMode = false, merit = 0, lv = 1, exp = 0, mood = 88, saveTimer = 0;
+function applyPetUI(s) {
+  if (!s) return;
+  if (typeof s.merit === 'number') merit = s.merit;
+  if (typeof s.level === 'number') lv = s.level;
+  if (typeof s.exp === 'number') exp = s.exp;
+  if (typeof s.mood === 'number') mood = s.mood;
+  document.getElementById('merit').textContent = merit;
+  document.getElementById('lv').textContent = `Lv.${lv}`;
+  document.getElementById('mood').textContent = `${Math.round(mood)}%`;
+}
+function scheduleSavePet() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    fetch('/api/pet/state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ level: lv, exp, mood, merit }),
+    }).catch(() => {});
+  }, 1500);
+}
+fetch('/api/pet/state').then(r => r.json()).then(j => { if (j.ok) applyPetUI(j.data); }).catch(() => {});
+
+function knockMuyu(user) {
+  merit++;
+  document.getElementById('merit').textContent = merit;
+  const box = document.getElementById('muyuBox');
+  const ring = document.getElementById('muyuRing');
+  box.classList.add('hit'); setTimeout(() => box.classList.remove('hit'), 90);
+  ring.classList.remove('pop'); void ring.offsetWidth; ring.classList.add('pop');
+  const ft = document.createElement('div');
+  ft.className = 'float-txt'; ft.textContent = `${user} 功德 +1`;
+  document.getElementById('stage').appendChild(ft);
+  setTimeout(() => ft.remove(), 920);
+  if (window.CA_SFX) window.CA_SFX.woodfish(quietMode);
+  scheduleSavePet();
+}
+
+let retryMs = 1500;
+function connectWs() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
+  ws.onopen = () => { retryMs = 1500; };
+  ws.onclose = () => { setTimeout(connectWs, retryMs); retryMs = Math.min(5000, retryMs + 1000); };
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'welcome' || msg.type === 'theme') {
+        quietMode = !!msg.quiet_mode;
+        document.body.classList.toggle('panic', !!msg.panic_active);
+        document.getElementById('card').classList.toggle('light', msg.overlay_style === 'frosted_light');
+        if (window.CA_SFX) {
+          window.CA_SFX.setConfig({
+            muted: quietMode,
+            enabled: msg.sound_enabled !== false,
+            volume: typeof msg.sound_volume === 'number' ? msg.sound_volume : 0.6,
+          });
+        }
+        const pack = msg.theme_pack || {};
+        const mName = pack.labels?.mascot_name || '陪伴小宠';
+        document.getElementById('petName').textContent = `🐾 ${mName}`;
+        const stickers = pack.stickers || msg.stickers || [];
+        const base = pack.stickers_base_url || '';
+        if (pack.has_stickers && stickers.length && base) {
+          document.getElementById('defaultMascot').style.display = 'none';
+          const img = document.getElementById('stickerMascot');
+          img.src = `${base}/${stickers[0]}`; img.style.display = 'block';
+        } else {
+          document.getElementById('defaultMascot').style.display = 'block';
+          document.getElementById('stickerMascot').style.display = 'none';
+        }
+      } else if (msg.type === 'pet_state') {
+        applyPetUI(msg.data);
+      } else if (msg.type === 'panic_clear') {
+        document.body.classList.toggle('panic', !!msg.panic_active);
+      } else if (msg.type === 'event' && msg.data?.type === 'danmaku') {
+        const txt = (msg.data.payload?.text || '').trim();
+        const user = msg.data.user?.display_name || '观众';
+        if (txt === '敲' || txt === '敲木鱼' || txt.includes('木鱼') || txt.includes('功德')) {
+          knockMuyu(user);
+        } else if (['投喂', '摸摸', '贴贴', '打call'].some(k => txt.includes(k))) {
+          exp += 15; mood = Math.min(100, mood + 3);
+          if (exp >= 100) { lv++; exp -= 100; }
+          document.getElementById('lv').textContent = `Lv.${lv}`;
+          document.getElementById('mood').textContent = `${mood}%`;
+          scheduleSavePet();
+        }
+      }
+    } catch {}
+  };
+}
+connectWs();
+</script>
+</body>
+</html>

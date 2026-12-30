@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>弹幕永生花相框 · Chat Arcade</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: transparent; color: #f4f7ff; font-family: 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; overflow: hidden; }
+  .wrap { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .shadowbox {
+    position: relative; width: min(560px, 94vw); height: min(620px, 94vh);
+    border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55), inset 0 2px 10px rgba(255,255,255,0.22);
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .shadowbox.wood { background: linear-gradient(145deg, #d8b88a, #b88b58); border: 8px solid #8a5a32; }
+  .shadowbox.gold { background: linear-gradient(145deg, #27221c, #15120e); border: 8px solid #d4af37; }
+  .shadowbox.crystal { background: linear-gradient(145deg, rgba(16, 32, 60, 0.9), rgba(10, 18, 36, 0.95)); border: 8px solid #9be4ff; }
+  .inner-mat {
+    position: relative; flex: 1; border-radius: 10px; overflow: hidden;
+    box-shadow: inset 0 6px 20px rgba(0,0,0,0.35);
+  }
+  .wood .inner-mat { background: radial-gradient(circle at 50% 45%, #fbf7ef, #efe6d5); }
+  .gold .inner-mat { background: radial-gradient(circle at 50% 45%, #161b2e, #0a0d18); }
+  .crystal .inner-mat { background: radial-gradient(circle at 50% 45%, #13294b, #091326); }
+  canvas { width: 100%; height: 100%; display: block; }
+  .plaque {
+    padding: 8px 14px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 12.5px; font-weight: 800;
+  }
+  .wood .plaque { background: rgba(74, 46, 22, 0.88); color: #fef3c7; }
+  .gold .plaque { background: rgba(212, 175, 55, 0.18); border: 1px solid rgba(243, 208, 139, 0.45); color: #fde68a; }
+  .crystal .plaque { background: rgba(92, 200, 255, 0.16); border: 1px solid rgba(155, 228, 255, 0.35); color: #e0f2fe; }
+  body.panic .wrap { opacity: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="shadowbox wood" id="box">
+    <div class="inner-mat">
+      <canvas id="c"></canvas>
+    </div>
+    <div class="plaque">
+      <span id="pTitle">🌸 冬日圣诞永生花相框</span>
+      <span id="pProg">0 / 0 · 发「插花」</span>
+    </div>
+  </div>
+</div>
+<script src="/games/_shared/sfx.js"></script>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = 500, H = 500;
+function resize() { W = canvas.width = canvas.clientWidth || 500; H = canvas.height = canvas.clientHeight || 500; }
+window.addEventListener('resize', resize); resize();
+
+let quietMode = false, panicActive = false;
+let state = { title: '冬日圣诞永生花相框', frame_style: 'wood', grid_size: 16, sealed: false, total_cells: 0, planted_count: 0, cells: [] };
+const animScale = new Map();
+const tags = [];
+
+function playAsmrTap() {
+  if (window.CA_SFX) window.CA_SFX.kalimba(Math.floor(Math.random() * 5), quietMode);
+}
+
+function drawFlower(x, y, r, hex, variety, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale * 1.24, scale * 1.24);
+  ctx.shadowColor = 'rgba(0,0,0,0.32)';
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 2;
+
+  // Botanical foliage leaves tucked beneath
+  for (let l = 0; l < 2; l++) {
+    ctx.save();
+    ctx.rotate((variety * 0.8) + l * 2.4);
+    ctx.beginPath();
+    ctx.ellipse(r * 0.65, 0, r * 0.42, r * 0.2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(22, 101, 52, 0.72)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Multi-layer shaded petals
+  const petals = variety === 0 ? 4 : variety === 1 ? 6 : variety === 2 ? 10 : 5;
+  for (let i = 0; i < petals; i++) {
+    const a = (Math.PI * 2 * i) / petals + variety * 0.2;
+    ctx.save();
+    ctx.rotate(a);
+    const grad = ctx.createRadialGradient(r * 0.35, 0, r * 0.08, r * 0.48, 0, r * 0.62);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.32, hex);
+    grad.addColorStop(1, hex);
+    ctx.beginPath();
+    ctx.ellipse(r * 0.46, 0, r * 0.54, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+  ctx.fillStyle = '#fde68a';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-r * 0.07, -r * 0.07, r * 0.09, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fill();
+  ctx.restore();
+}
+
+function syncUI() {
+  const box = document.getElementById('box');
+  box.className = `shadowbox ${state.frame_style || 'wood'}`;
+  document.getElementById('pTitle').textContent = `🌸 ${state.title || '弹幕永生花相框'}`;
+  const sealTxt = state.sealed
+    ? ((state.planted_count || 0) >= (state.total_cells || 0) ? ' ✨ 已满花封框' : ' 🔒 已提前封框')
+    : ' · 发「插花」';
+  document.getElementById('pProg').textContent = `${state.planted_count || 0} / ${state.total_cells || 0}${sealTxt}`;
+}
+
+async function fetchFullState() {
+  try {
+    const res = await fetch('/api/floral/state');
+    const j = await res.json();
+    if (j.ok && j.data) { state = j.data; syncUI(); }
+  } catch {}
+}
+fetchFullState();
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  ctx.clearRect(0, 0, W, H);
+  const gs = state.grid_size || 16;
+  const pad = 22;
+  const cellW = (W - pad * 2) / gs;
+  const cellH = (H - pad * 2) / gs;
+  const r = Math.min(cellW, cellH) * 0.48;
+
+  for (const c of (state.cells || [])) {
+    const cx = pad + (c.x + 0.5) * cellW;
+    const cy = pad + (c.y + 0.5) * cellH;
+    if (!c.planted) {
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = c.hex; ctx.globalAlpha = 0.20; ctx.fill(); ctx.globalAlpha = 1;
+    } else {
+      let sc = animScale.get(c.idx);
+      if (sc === undefined) sc = 1.0;
+      else if (sc < 1.0) { sc = Math.min(1.0, sc + dt * 4.5); animScale.set(c.idx, sc); }
+      drawFlower(cx, cy, r, c.hex, c.variety || 0, sc);
+    }
+  }
+
+  if (state.sealed) {
+    // Warm fairy-light bulbs around inner border
+    const count = 24;
+    for (let i = 0; i < count; i++) {
+      const t = (i / count) * 4;
+      let lx = 10, ly = 10;
+      if (t < 1) { lx = 10 + t * (W - 20); ly = 10; }
+      else if (t < 2) { lx = W - 10; ly = 10 + (t - 1) * (H - 20); }
+      else if (t < 3) { lx = W - 10 - (t - 2) * (W - 20); ly = H - 10; }
+      else { lx = 10; ly = H - 10 - (t - 3) * (H - 20); }
+      const pulse = 0.55 + 0.45 * Math.sin(now * 0.004 + i);
+      ctx.globalAlpha = pulse;
+      ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fillStyle = '#fde68a'; ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  if (!panicActive) {
+    for (let i = tags.length - 1; i >= 0; i--) {
+      const tg = tags[i]; tg.life -= dt * 0.35; tg.y -= dt * 16;
+      if (tg.life <= 0) { tags.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, tg.life);
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = state.frame_style === 'wood' ? '#4a2e16' : '#fde68a';
+      ctx.fillText(tg.text, tg.x, tg.y);
+      ctx.globalAlpha = 1;
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+let retryMs = 1500;
+function connectWs() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(`${proto}//${location.host}/ws/game`);
+  ws.onopen = () => { retryMs = 1500; };
+  ws.onclose = () => { setTimeout(connectWs, retryMs); retryMs = Math.min(5000, retryMs + 1000); };
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'welcome' || msg.type === 'theme') {
+        quietMode = !!msg.quiet_mode;
+        panicActive = !!msg.panic_active;
+        document.body.classList.toggle('panic', panicActive);
+        if (window.CA_SFX) {
+          window.CA_SFX.setConfig({
+            muted: quietMode,
+            enabled: msg.sound_enabled !== false,
+            volume: typeof msg.sound_volume === 'number' ? msg.sound_volume : 0.6,
+          });
+        }
+      } else if (msg.type === 'panic_clear') {
+        panicActive = !!msg.panic_active;
+        document.body.classList.toggle('panic', panicActive);
+        if (panicActive) tags.length = 0;
+      } else if (msg.type === 'floral_reset' && msg.data) {
+        state = msg.data; animScale.clear(); syncUI();
+      } else if (msg.type === 'floral_plant' && msg.data) {
+        const d = msg.data;
+        state.planted_count = d.planted_count; state.total_cells = d.total_cells; state.sealed = d.sealed;
+        const gs = state.grid_size || 16, pad = 22, cw = (W - pad * 2) / gs, ch = (H - pad * 2) / gs;
+        for (const nc of (d.cells || [])) {
+          const target = (state.cells || []).find(x => x.idx === nc.idx);
+          if (target) Object.assign(target, nc);
+          animScale.set(nc.idx, 0.1);
+          if (tags.length < 8) {
+            tags.push({ x: pad + (nc.x + 0.5) * cw, y: pad + (nc.y + 0.5) * ch - 10, text: `${nc.user}${nc.note ? ' · ' + nc.note : ''}`, life: 1.0 });
+          }
+        }
+        playAsmrTap();
+        syncUI();
+      }
+    } catch {}
+  };
+}
+connectWs();
+</script>
+</body>
+</html>

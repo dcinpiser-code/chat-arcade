@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+*.spec
+
+# Node / Frontend
+web/node_modules/
+web/dist/
+*.tsbuildinfo
+
+# Local runtime data & secrets (NEVER commit!)
+data/
+!data/.gitkeep
+*.sqlite
+*.sqlite3
+*.db
+secrets.json
+*.log
+
+# Private streamer theme packs & custom handbook (NEVER commit to OSS repo!)
+themes/izumi/
+docs/Chat_Arcade_软件详细介绍.pdf
+video-showcase/
+personal-rd-vault/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

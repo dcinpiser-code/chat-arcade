@@ -29,7 +29,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "overlay_card_width": 820,
     "overlay_list_limit": 8,
     "overlay_game_fill": "standard",  # "standard" | "wide" | "full"
-    "overlay_mascot_enabled": True,
+    "overlay_mascot_enabled": False,
     "overlay_emote_pops": True,
     "custom_vrm_file": "",
     "render_tier": "balanced",  # "eco" | "balanced" | "cinema"

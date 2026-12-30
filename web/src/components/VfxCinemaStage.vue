@@ -80,15 +80,6 @@ const guardEmoteUrl = computed(() => {
   return fname && pack.emotes_base_url ? `${pack.emotes_base_url}/${fname}` : ''
 })
 
-const featuredCard = computed(() => {
-  const cards = state.theme_pack?.cards || []
-  if (!cards.length) return null
-  const eff = activeEffect.value
-  let idx = 0
-  for (let i = 0; i < eff.length; i++) idx = (idx * 31 + eff.charCodeAt(i)) % cards.length
-  return cards[idx] || cards[0]
-})
-
 const tierBadge = computed(() => {
   const map: Record<string, string> = {
     royal_governor: '★ SUPREME GOVERNOR · 总督君临 ★',
@@ -718,7 +709,7 @@ onUnmounted(() => {
 
     <div v-else ref="nameplateRef" class="vfx-nameplate-wrap">
       <div v-if="quietMode" class="vfx-asmr-whisper" style="max-width:520px;padding:14px 20px;border-radius:18px;background:rgba(8,12,28,0.72);backdrop-filter:blur(14px);border:1px solid rgba(155,228,255,0.28);box-shadow:0 8px 32px rgba(92,200,255,0.14);display:flex;align-items:center;gap:14px;">
-        <img v-if="featuredCard" :src="featuredCard.url" :alt="featuredCard.title" style="width:44px;height:58px;object-fit:cover;object-position:top center;border-radius:8px;opacity:0.85;border:1px solid rgba(253,230,138,0.35);" />
+        <img v-if="guardEmoteUrl" :src="guardEmoteUrl" alt="" style="width:44px;height:44px;object-fit:contain;border-radius:8px;opacity:0.9;" />
         <div style="text-align:left;min-width:0;">
           <div style="font-size:11px;color:#9be4ff;letter-spacing:0.6px;opacity:0.85;">🌙 深夜护耳 · {{ isGuardPass ? guardTierLabel : tierBadge }}</div>
           <div style="font-size:16px;font-weight:700;color:#e2e8f0;margin-top:2px;">{{ trigger?.user_name }}</div>
@@ -772,8 +763,6 @@ onUnmounted(() => {
           <div class="bp-msg">{{ trigger?.text }}</div>
         </div>
         <div class="bp-stub">
-          <video v-if="featuredCard?.video_url && renderTier !== 'eco'" :src="featuredCard.video_url" autoplay loop muted playsinline style="width:54px;height:72px;object-fit:cover;object-position:top center;border-radius:8px;border:1.5px solid rgba(253,230,138,0.65);box-shadow:0 0 20px rgba(92,200,255,0.45);" />
-          <img v-else-if="featuredCard" :src="featuredCard.url" :alt="featuredCard.title" style="width:54px;height:72px;object-fit:cover;object-position:top center;border-radius:8px;border:1.5px solid rgba(253,230,138,0.65);box-shadow:0 0 20px rgba(92,200,255,0.45);" />
           <img v-if="guardEmoteUrl" :src="guardEmoteUrl" class="bp-emote" alt="" />
           <div class="bp-serial-lbl">BOARDING NO.</div>
           <div class="bp-serial tabular">#<RollingNumber :value="Number(trigger?.captain_serial || 18)" :pad="3" /></div>

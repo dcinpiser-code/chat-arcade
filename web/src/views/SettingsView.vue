@@ -226,11 +226,10 @@ async function purgeViewerData() {
           </select>
         </div>
         <div class="field">
-          <label>3D VRM 互动桌宠 & 表情气泡</label>
+          <label>2D 弹幕表情气泡（3D 桌宠已封存）</label>
           <div class="row" style="gap:10px; flex-wrap:wrap;">
-            <label class="row" style="font-size:12.5px; cursor:pointer;"><input type="checkbox" v-model="overlayMascotEnabled" /> 总画面角落显示 3D 桌宠</label>
             <label class="row" style="font-size:12.5px; cursor:pointer;"><input type="checkbox" v-model="overlayEmotePops" /> 弹幕关键词表情气泡</label>
-            <label class="btn btn-sm" style="cursor:pointer;">上传自定义 .vrm <input type="file" accept=".vrm,.glb" style="display:none;" @change="uploadCustomVrm" /></label>
+            <span class="muted" style="font-size:11.5px;">3D VRM 桌宠已隔离封存至 archive/vrm_mascot/</span>
           </div>
         </div>
         <div class="field">

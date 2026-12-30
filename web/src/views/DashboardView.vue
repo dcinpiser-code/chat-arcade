@@ -30,7 +30,7 @@ const qrMessage = ref('')
 let pollTimer: number | undefined
 
 const origin = computed(() => location.origin)
-const monitorPath = ref<'/overlay?preview_bg=1' | '/overlay/mascot?preview_bg=1' | '/overlay/alerts?preview_bg=1'>('/overlay?preview_bg=1')
+const monitorPath = ref<'/overlay?preview_bg=1' | '/overlay/alerts?preview_bg=1' | '/overlay/asmr?preview_bg=1'>('/overlay?preview_bg=1')
 const monitorKey = ref(0)
 const deckTab = ref<'marshmallow' | 'songs' | 'games' | 'vfx' | 'raffle' | 'scratch' | 'review' | 'asmr'>('marshmallow')
 
@@ -48,7 +48,6 @@ const streamDeckPads = [
   { id: 'arcade', icon: 'games', title: '游乐场', sub: '13款弹幕游戏' },
   { id: 'marshmallow', icon: 'marshmallow', title: '棉花糖', sub: '朗读与盖章', view: 'marshmallow' },
   { id: 'asmr', icon: 'quiet', title: '深夜助眠', sub: '护耳/触发音' },
-  { id: 'radio', icon: 'mascot', title: '3D 桌宠', sub: '陪伴待机' },
 ]
 
 const liveStamps = [
@@ -67,10 +66,10 @@ const flagshipGames = computed(() => {
 })
 
 const topOverlayUrls = [
-  { label: '3D VRM 互动桌宠独立源（推荐 1920×1080）', path: '/overlay/mascot' },
   { label: '全屏礼物 / 大航海 / SC 特效独立源', path: '/overlay/alerts' },
   { label: '总画面（自动切换游戏/庆典/抽奖/点歌）', path: '/overlay' },
   { label: 'VUP 弹幕 + SC 置顶浮层', path: '/overlay/chat' },
+  { label: '深夜助眠状态签（ASMR 护耳）', path: '/overlay/asmr' },
 ]
 
 const moreOverlayUrls = [
@@ -368,42 +367,13 @@ onUnmounted(() => {
           <div class="card-title" style="margin:0;"><StudioIcon name="panel" :size="16" /> OBS 实时监看</div>
           <div class="row" style="gap:4px;">
             <button class="btn btn-sm" :class="monitorPath === '/overlay?preview_bg=1' ? 'btn-primary' : ''" @click="monitorPath = '/overlay?preview_bg=1'">总画面</button>
-            <button class="btn btn-sm" :class="monitorPath === '/overlay/mascot?preview_bg=1' ? 'btn-primary' : ''" @click="monitorPath = '/overlay/mascot?preview_bg=1'">3D桌宠</button>
             <button class="btn btn-sm" :class="monitorPath === '/overlay/alerts?preview_bg=1' ? 'btn-primary' : ''" @click="monitorPath = '/overlay/alerts?preview_bg=1'">特效层</button>
+            <button class="btn btn-sm" :class="monitorPath === '/overlay/asmr?preview_bg=1' ? 'btn-primary' : ''" @click="monitorPath = '/overlay/asmr?preview_bg=1'">助眠签</button>
           </div>
         </div>
 
         <div class="monitor-box">
           <iframe :key="monitorPath + monitorKey" :src="`${origin}${monitorPath}`" class="monitor-frame" title="OBS 实时监看" />
-        </div>
-
-        <div class="row" style="justify-content:space-between; margin-top:8px;">
-          <span class="muted" style="font-size:11.5px;">3D 桌宠机位</span>
-          <div class="row" style="gap:4px;">
-            <button v-for="c in [['full','全身'],['bust','半身'],['peek','探头']]" :key="c[0]" class="btn btn-sm" :class="state.settings?.mascot_camera === c[0] ? 'btn-primary' : ''" @click="setMascotCam(c[0] as any)">{{ c[1] }}</button>
-          </div>
-        </div>
-
-        <div v-if="(state.theme_pack?.vrm_models || []).length > 0" class="row" style="justify-content:space-between; margin-top:6px; flex-wrap:wrap; gap:4px;">
-          <span class="muted" style="font-size:11.5px;">3D 换装</span>
-          <div class="row" style="gap:4px; flex-wrap:wrap;">
-            <button
-              v-for="m in state.theme_pack.vrm_models"
-              :key="m.id"
-              class="btn btn-sm"
-              :class="(state.settings?.mascot_vrm_id || state.theme_pack.vrm_models[0]?.id) === m.id ? 'btn-primary' : ''"
-              @click="api('/api/settings', { method: 'PUT', body: JSON.stringify({ mascot_vrm_id: m.id }) }).then(() => showToast('已切换模型：' + m.name))"
-            >{{ m.name }}</button>
-          </div>
-        </div>
-
-        <div v-if="(state.theme_pack?.vrm_models || []).length > 0" class="row" style="justify-content:space-between; margin-top:6px; flex-wrap:wrap; gap:4px;">
-          <span class="muted" style="font-size:11.5px;">桌宠互动</span>
-          <div class="row" style="gap:4px; flex-wrap:wrap;">
-            <button class="btn btn-sm" @click="api('/api/mascot/prop', { method: 'POST', body: JSON.stringify({ prop: 'milktea', bubble: '谢谢投喂奶茶！干杯 ✨' }) })">🧋 投喂奶茶</button>
-            <button class="btn btn-sm" @click="api('/api/mascot/prop', { method: 'POST', body: JSON.stringify({ prop: 'star', bubble: '应援棒挥起来！✨' }) })">🌟 应援棒</button>
-            <button class="btn btn-sm" @click="api('/api/mascot/prop', { method: 'POST', body: JSON.stringify({ prop: 'heart', bubble: '贴贴摸摸头 ~' }) })">💕 摸摸头</button>
-          </div>
         </div>
 
         <div class="card-title" style="margin:14px 0 8px;"><StudioIcon name="celebration" :size="16" /> Stream Deck 场景键</div>

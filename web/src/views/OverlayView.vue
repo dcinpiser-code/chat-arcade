@@ -4,7 +4,6 @@ import gsap from 'gsap'
 import AnimeIcon from '../components/AnimeIcon.vue'
 import CelebrationStage from '../components/CelebrationStage.vue'
 import VfxCinemaStage from '../components/VfxCinemaStage.vue'
-import VrmMascotStage from '../components/VrmMascotStage.vue'
 import StudioIcon from '../components/StudioIcon.vue'
 import FluidAuroraBg from '../components/FluidAuroraBg.vue'
 import ScratchCardStage from '../components/ScratchCardStage.vue'
@@ -108,17 +107,6 @@ const mascotPetSignal = ref(0)
 const mascotPropSignal = ref(0)
 const mascotPropKind = ref('milktea')
 const mascotBubbleText = ref('')
-const activeVrmUrl = computed(() => {
-  const custom = state.settings?.custom_vrm_file
-  if (custom) return `/media/${custom}`
-  const models = state.theme_pack?.vrm_models || []
-  const selId = state.settings?.mascot_vrm_id
-  if (selId && models.length) {
-    const found = models.find((m: any) => m.id === selId)
-    if (found?.url) return found.url
-  }
-  return state.theme_pack?.vrm_url || ''
-})
 const realmStyle = computed(() => {
   const realms = state.theme_pack?.realms || []
   const rid = state.settings?.theme_realm
@@ -451,23 +439,12 @@ onUnmounted(() => {
   <!-- Panic Safe Mode: immediately blanks all viewer content on OBS -->
   <div v-if="state.panic_active" class="overlay-root" />
 
-  <!-- Dedicated 3D VRM Mascot Stage (/overlay/mascot) -->
+  <!-- Archived 3D VRM Mascot Notice (/overlay/mascot) -->
   <div v-else-if="mode === 'mascot'" class="overlay-root" :class="{ 'preview-studio-bg': isPreviewBg }" :style="realmStyle">
-    <div v-if="isPreviewBg" class="preview-live-badge">LIVE · 3D VRM 互动桌宠独立源</div>
-    <VrmMascotStage
-      :vrm-url="activeVrmUrl"
-      mode="standalone"
-      :camera-preset="state.settings?.mascot_camera || 'full'"
-      :singing="Boolean(state.songs?.current_song)"
-      :cheer-signal="mascotCheerSignal"
-      :pet-signal="mascotPetSignal"
-      :prop-signal="mascotPropSignal"
-      :prop-kind="mascotPropKind"
-      :bubble-text="mascotBubbleText"
-      :beat-energy="beatState.energy"
-      :hype-fever="Boolean(state.hype?.fever)"
-      :anim-on="animOn"
-    />
+    <div class="ov-card" style="max-width:460px;text-align:center;">
+      <div class="ov-pill" style="margin-bottom:8px;">📦 3D 桌宠已隔离封存</div>
+      <div class="ov-sub">已归档至 archive/vrm_mascot/，推荐使用低遮挡 2D 动态表情反应与深夜助眠状态签 (/overlay/asmr)。</div>
+    </div>
   </div>
 
   <!-- Dedicated VUP Danmaku + SuperChat Stream Overlay (/overlay/chat) -->
@@ -606,22 +583,6 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- Optional Corner 3D VRM Mascot Dock -->
-    <VrmMascotStage
-      v-if="showDockMascot"
-      :vrm-url="activeVrmUrl"
-      mode="dock"
-      :camera-preset="state.settings?.mascot_camera || 'full'"
-      :singing="Boolean(state.songs?.current_song)"
-      :cheer-signal="mascotCheerSignal"
-      :pet-signal="mascotPetSignal"
-      :prop-signal="mascotPropSignal"
-      :prop-kind="mascotPropKind"
-      :bubble-text="mascotBubbleText"
-      :beat-energy="beatState.energy"
-      :hype-fever="Boolean(state.hype?.fever)"
-      :anim-on="animOn"
-    />
     <!-- Full-Screen 3D-to-2D Gift / SC / Guard Cinema Layer -->
     <VfxCinemaStage
       :trigger="showGiftLayer ? activeGift : null"

@@ -23,27 +23,6 @@ async function uploadImg(ev: Event) {
   input.value = ''
 }
 
-async function loadThemeCards() {
-  const cards = state.theme_pack?.cards || []
-  if (!cards.length) return
-  const venue = state.theme_pack?.labels?.venue_name || '主题典藏馆'
-  try {
-    for (const c of cards) {
-      await api('/api/review/add', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: `${c.title} (${c.rarity || 'SR'})`,
-          author: `${venue} · ${c.series || '官方典藏'}`,
-          text: c.quote || c.title,
-          image_url: c.video_url || c.url,
-          push_obs: true,
-        }),
-      })
-    }
-    showToast(`已载入 ${cards.length} 张主题典藏卡并同步 OBS！`)
-  } catch (e: any) { showToast(e.message) }
-}
-
 async function addCard() {
   if (!cardTitle.value.trim() && !cardText.value.trim()) return
   try {
@@ -103,10 +82,7 @@ async function clearAll() {
       </div>
       <textarea v-model="cardText" rows="3" class="textarea" style="margin-top:8px;" placeholder="投稿描述或梗图文案…" />
       <div class="row" style="justify-content:space-between; margin-top:8px;">
-        <div class="row" style="gap:8px;">
-          <label class="btn btn-sm" style="cursor:pointer;">上传图片（可选）<input type="file" accept=".png,.jpg,.jpeg,.gif,.webp" style="display:none;" @change="uploadImg" /></label>
-          <button v-if="(state.theme_pack?.cards || []).length > 0" class="btn btn-sm" @click="loadThemeCards">✨ 载入主题收藏集样卡 ({{ state.theme_pack.cards.length }})</button>
-        </div>
+        <label class="btn btn-sm" style="cursor:pointer;">上传图片（可选）<input type="file" accept=".png,.jpg,.jpeg,.gif,.webp" style="display:none;" @change="uploadImg" /></label>
         <div class="row" style="gap:8px;">
           <button class="btn btn-sm btn-danger" @click="clearAll">清空</button>
           <button class="btn btn-sm btn-primary" @click="addCard">加入评鉴并上屏</button>

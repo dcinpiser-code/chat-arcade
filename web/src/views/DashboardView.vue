@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { api, chatFeed, copyText, showToast, state } from '../api'
 import StudioIcon from '../components/StudioIcon.vue'
 import RollingNumber from '../components/RollingNumber.vue'
+import RoomConnectBar from '../components/RoomConnectBar.vue'
+import GlowingSparkline from '../components/GlowingSparkline.vue'
 
 const router = useRouter()
 const origin = location.origin
@@ -87,27 +89,28 @@ async function quickRaffle(action: 'start' | 'draw') {
     showToast(action === 'start' ? '已发起弹幕抽奖' : '已开奖')
   } catch (e: any) { showToast(e.message) }
 }
+const EV_LABELS: Record<string, string> = {
+  danmaku: '弹幕',
+  gift: '礼物',
+  guard: '大航海',
+  super_chat: 'SC',
+  enter: '进房',
+  follow: '关注',
+}
 </script>
 
 <template>
   <div class="cockpit-root">
+    <!-- Top Room Connection & QR Unlock Bar -->
+    <RoomConnectBar />
+
     <!-- Top 4-Column Telemetry Strip -->
     <section class="telemetry-strip">
       <div class="tele-card">
         <div class="tele-label">实时弹幕热度</div>
         <div class="row" style="justify-content:space-between; align-items:flex-end;">
           <div class="tele-val tabular"><RollingNumber :value="state.hype?.score || 0" /></div>
-          <svg width="76" height="22" viewBox="0 0 76 22" style="opacity:0.8;">
-            <rect x="2" y="14" width="4" height="8" rx="1.5" fill="#38bdf8" />
-            <rect x="10" y="10" width="4" height="12" rx="1.5" fill="#38bdf8" />
-            <rect x="18" y="6" width="4" height="16" rx="1.5" fill="#38bdf8" />
-            <rect x="26" y="12" width="4" height="10" rx="1.5" fill="#38bdf8" />
-            <rect x="34" y="4" width="4" height="18" rx="1.5" fill="#818cf8" />
-            <rect x="42" y="8" width="4" height="14" rx="1.5" fill="#818cf8" />
-            <rect x="50" y="2" width="4" height="20" rx="1.5" fill="#38bdf8" />
-            <rect x="58" y="9" width="4" height="13" rx="1.5" fill="#38bdf8" />
-            <rect x="66" y="5" width="4" height="17" rx="1.5" fill="#f472b6" />
-          </svg>
+          <GlowingSparkline :values="[12, 18, 15, 28, 22, 36, 30, Math.max(8, Number(state.hype?.score || 0))]" color="#38BDF8" />
         </div>
       </div>
 
@@ -218,7 +221,11 @@ async function quickRaffle(action: 'start' | 'draw') {
             </div>
             <button class="btn btn-sm btn-primary" @click="pinMarshmallow(it.id)">上屏</button>
           </div>
-          <div v-if="!(state.marshmallow?.items || []).length" class="muted" style="font-size:12.5px;">暂无待读棉花糖</div>
+          <div v-if="!(state.marshmallow?.items || []).length" class="empty-hint-box">
+            <div style="font-weight:700; font-size:13px;">暂无待读棉花糖</div>
+            <div class="muted" style="font-size:12px;">观众发「提问 内容」或「棉花糖 内容」即可自动收录</div>
+            <button class="btn btn-sm btn-primary" style="margin-top:6px;" @click="api('/api/marshmallow/add', { method: 'POST', body: JSON.stringify({ user_name: '测试观众', text: '主播今晚唱什么歌呀？✨' }) })">发送测试棉花糖</button>
+          </div>
         </div>
 
         <div v-else-if="deckTab === 'songs'" class="col" style="gap:10px;">
@@ -284,10 +291,10 @@ async function quickRaffle(action: 'start' | 'draw') {
         </div>
 
         <div class="macro-bar">
-          <span class="muted" style="font-size:11.5px; font-weight:700;">演播快捷宏</span>
+          <span class="muted" style="font-size:11.5px; font-weight:700;">常用快捷操作</span>
           <div class="row" style="gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-sm" @click="api('/api/fleet/demo', { method: 'POST', body: '{}' })">演示观演席</button>
-            <button class="btn btn-sm" @click="api('/api/hype/pulse', { method: 'POST', body: JSON.stringify({ weight: 40 }) })">热场脉冲</button>
+            <button class="btn btn-sm" @click="api('/api/fleet/demo', { method: 'POST', body: '{}' })">演示观众席</button>
+            <button class="btn btn-sm" @click="api('/api/hype/pulse', { method: 'POST', body: JSON.stringify({ weight: 40 }) })">一键热场</button>
             <button class="btn btn-sm" @click="nextSong">切下一首</button>
             <button class="btn btn-sm" @click="quickRaffle('start')">快速抽奖</button>
             <button class="btn btn-sm" @click="api('/api/session/highlight', { method: 'POST', body: JSON.stringify({ label: '高能打点' }) })">高能打点</button>
@@ -308,7 +315,7 @@ async function quickRaffle(action: 'start' | 'draw') {
         <div class="col" style="flex:1; min-height:0; overflow-y:auto; gap:6px;">
           <div v-for="(ev, idx) in filteredFeed" :key="idx" class="feed-row">
             <span class="badge" :class="ev.type === 'super_chat' ? 'badge-warn' : ev.type === 'guard' ? 'badge-ok' : 'badge-info'">
-              {{ ev.type }}
+              {{ EV_LABELS[ev.type] || ev.type }}
             </span>
             <span style="font-weight:700; font-size:12px;">{{ ev.user?.display_name || '观众' }}</span>
             <span class="muted" style="font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
@@ -356,6 +363,21 @@ async function quickRaffle(action: 'start' | 'draw') {
   display: grid;
   grid-template-columns: 360px minmax(0, 1fr) 330px;
   gap: 12px;
+}
+@media (max-width: 1100px) {
+  .telemetry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .desk-grid { grid-template-columns: 1fr; overflow-y: auto; }
+}
+.empty-hint-box {
+  padding: 20px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--hairline-strong);
+  background: var(--surface-1);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 .pad-btn {
   display: flex;

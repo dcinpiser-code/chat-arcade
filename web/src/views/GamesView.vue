@@ -133,6 +133,18 @@ async function resetPet() {
     showToast(e.message)
   }
 }
+async function aiPlaytestSelected() {
+  if (!selectedGame.value) return
+  try {
+    const res = await api<{ emitted: number; pacing_hint: string }>('/api/simulator/playtest', {
+      method: 'POST',
+      body: JSON.stringify({ persona: 'tactical_party', target: selectedGame.value.id }),
+    })
+    showToast(`AI 观众团试玩「${selectedGame.value.name}」：已发送 ${res.emitted} 条弹幕`)
+  } catch (e: any) {
+    showToast(e.message)
+  }
+}
 </script>
 
 <template>
@@ -243,7 +255,10 @@ async function resetPet() {
     </section>
 
     <section v-if="selectedGame" class="card">
-      <div class="card-title">实时预览：{{ selectedGame.name }}</div>
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <div class="card-title" style="margin:0;">实时预览：{{ selectedGame.name }}</div>
+        <button class="btn btn-sm btn-primary" @click="aiPlaytestSelected">🤖 AI 观众团一键试玩本局</button>
+      </div>
       <div class="preview-frame">
         <iframe :src="selectedGame.url" class="iframe" title="游戏预览"></iframe>
       </div>

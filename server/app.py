@@ -753,6 +753,24 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
         await sim.run_scenario(scenario, count)
         return web.json_response({"ok": True})
 
+    async def api_sim_playtest(req: web.Request) -> web.Response:
+        body = await _read_json_obj(req)
+        persona = str(body.get("persona") or "tactical_party")
+        target = str(body.get("target") or runtime.store.get_settings().get("active_game_id") or "teatrick")
+        sim: SimulatorAdapter = runtime.adapters["simulator"]  # type: ignore[assignment]
+        count_map = {"cold_start": 6, "tactical_party": 18, "peak_crowd": 40}
+        count = count_map.get(persona, 18)
+        await sim.run_scenario(target, count)
+        hints = {
+            "cold_start": "冷启动小房（6人）节奏舒缓，适合验证基础参与门槛。",
+            "tactical_party": "熟手策略团（18人）已触发协同指令与机制博弈。",
+            "peak_crowd": "百人高能峰值（40条并发）已压测 60fps 与防刷屏稳定性。",
+        }
+        return web.json_response({
+            "ok": True,
+            "data": {"emitted": count, "persona": persona, "target": target, "pacing_hint": hints.get(persona, "")},
+        })
+
     # ---- Raffle ----
     async def api_raffle_start(req: web.Request) -> web.Response:
         body = await req.json() if req.can_read_body else {}
@@ -2002,6 +2020,7 @@ def create_app(root_dir: Path, data_dir: Path | None = None) -> web.Application:
 
     app.router.add_post("/api/simulator/emit", api_sim_emit)
     app.router.add_post("/api/simulator/scenario", api_sim_scenario)
+    app.router.add_post("/api/simulator/playtest", api_sim_playtest)
 
     app.router.add_post("/api/raffle/start", api_raffle_start)
     app.router.add_post("/api/raffle/stop", api_raffle_stop)

@@ -19,23 +19,13 @@ const dockMode = ref(new URLSearchParams(location.search).get('dock') === '1')
 const desktopMode = ref(false)
 
 const PAGE_HELP: Record<string, { title: string; role: string; cmds: string; tip: string; tab: string }> = {
-  '/': { title: '开播总控台', role: '连接直播间事件源、一键切换 5 大开播场景并预览 OBS 画面。', cmds: '无（控制台主控）', tip: '首次使用建议先用「内置模拟器」或「试玩」验证画面，再直连正式直播间。', tab: 'start' },
-  '/celebration': { title: '冬日与庆典剧场', role: '控制许愿树、盲盒、堆雪人、生日蛋糕、祝福墙、奖状与永生花画框。', cmds: '挂愿望 内容 / 滚雪球 / 生日快乐 / 插花 蓝花', tip: '在 OBS 添加 /overlay/celebration 或直接切到总画面即可同步展示。', tab: 'features' },
-  '/games': { title: '互动游乐场', role: '浏览、筛选、投送并试玩 13 款内置弹幕小游戏，支持导入第三方 ZIP 插件。', cmds: '抓1~5 / 1~7 / 丢1~5 / 钓鱼 / 打 / 掷骰等', tip: '猜猜哪杯甜与弹幕助力赛跑可在下方卡片直接远程结算或切换话题。', tab: 'games' },
-  '/widgets': { title: 'OBS 氛围挂件', role: '配置舰长/礼物目标进度条与开播倒计时/番茄钟/暂离 BRB。', cmds: '上舰/送礼自动累计目标', tip: '独立源地址为 /overlay/goal 与 /overlay/timer。', tab: 'obs' },
-  '/songs': { title: '歌回点歌姬', role: '管理拿手曲库、点歌队列、舰长优先与自动播报。', cmds: '点歌 歌名 / 取消点歌', tip: '开启后观众发「点歌 歌名」自动排队，舰长自动排在前面。', tab: 'features' },
-  '/marshmallow': { title: '观众棉花糖箱', role: '收集弹幕提问与外站导入的棉花糖，一键投送 OBS 朗读卡片。', cmds: '提问 内容 / 棉花糖 内容 / 点单 内容', tip: '点击任意提问的「上屏」即可在 OBS 弹出朗读卡片，读完点「已读」。', tab: 'features' },
-  '/raffle': { title: '公平弹幕抽奖', role: '设置抽奖关键词、中奖人数与倒计时，使用加密随机数公平开奖。', cmds: '抽奖（或自定义关键词）', tip: '支持重抽避开已中奖者，并可导出 CSV 中奖记录。', tab: 'features' },
-  '/poll': { title: '实时弹幕投票', role: '发起多选项投票并在 OBS 实时展示动态进度条。', cmds: '1 / 2 / 3（或选项关键词）', tip: '可设置是否允许观众改票。', tab: 'features' },
-  '/draw': { title: '随机抽签与分组', role: '用于惩罚转盘、随机点将或水友赛分组。', cmds: '纯主播控制台操作', tip: '内置「深夜电台小互动」「今晚玩什么」预设签筒。', tab: 'features' },
-  '/queue': { title: '弹幕排队', role: '水友赛/连麦排号，支持置顶与叫号下一位。', cmds: '排队 / 排队 备注', tip: '观众发「排队」自动领号。', tab: 'features' },
-  '/gifts': { title: '礼物特效规则', role: '自定义收到指定礼物、SC 或上舰时的 OBS 弹条、贴纸与音效。', cmds: '送礼 / 发 SC / 上舰', tip: '可点击每条规则旁的「预览」直接测试 OBS 弹窗效果。', tab: 'features' },
-  '/checkin': { title: '签到与播报', role: '每日陪伴签到、5 阶头衔与进房/关注答谢播报。', cmds: '签到', tip: '纯娱乐陪伴纪念，不涉及任何现金或概率加成。', tab: 'features' },
-  '/impression': { title: '数据与复盘', role: '查看本场弹幕词云、互动陪伴榜，导出 Markdown 战报与剪映 .srt 打点。', cmds: '印象 词', tip: '直播中按 Ctrl+Shift+M 随时打点，下播一键导出 .srt。', tab: 'settings' },
-  '/integrations': { title: 'OBS / VTS 联动', role: '获取 /dock 停靠栏地址、OBS WebSocket 一键装源与 VTS 热键绑定。', cmds: '无', tip: '强烈推荐把 /dock 嵌进 OBS 自定义浏览器停靠窗口。', tab: 'obs' },
-  '/history': { title: '历史记录', role: '查看本场弹幕、礼物与历史抽奖开奖记录。', cmds: '无', tip: '可在「外观与设置」一键清空观众历史记录。', tab: 'settings' },
-  '/settings': { title: '外观与设置', role: '切换主题包、OBS 质感、音效音量、屏蔽词与官方开放平台凭证。', cmds: '无', tip: '支持导入 .zip 主题包与导出脱敏配置备份。', tab: 'settings' },
-  '/guide': { title: '完整图文教程', role: '系统化查阅开播准备、OBS 配置、8 大功能、13 款游戏与自检清单。', cmds: '无', tip: '可随时通过顶部「? 说明」或 Ctrl+K 回到这里。', tab: 'start' },
+  '/': { title: '演播导播台', role: '直连 B 站直播间、扫码解锁完整昵称、一键切换开播场景并实时监看 OBS 画面。', cmds: '无（控制台主控）', tip: '首次使用建议先在顶部栏一键直连房间号，或点「试玩」用 AI 观众团演练。', tab: 'start' },
+  '/fleet': { title: '大航海观众席 & 形象装扮台', role: '管理在舰总督/提督/舰长底部 60fps 形象、头饰、挂件与队形。', cmds: '换装 船长 樱花粉 小皇冠 漂浮奶茶 / 换装 随机 / 动作 放烟花 / 贴贴 昵称', tip: '在 OBS 添加 1920×1080 透明源 /overlay/fleet，仅占最底部安全区。', tab: 'features' },
+  '/studio-fx': { title: '视效与助眠工坊', role: '配置礼物/SC/大航海特效规则、深夜助眠点单状态签与阶梯舰长目标。', cmds: '点单 触发音 / 送礼 / 发 SC / 上舰', tip: '助眠直播时请开启顶部「静音」护耳模式，礼物气泡会自动降噪降亮。', tab: 'features' },
+  '/radio': { title: '歌回与读信', role: '管理拿手曲库、点歌队列（舰长优先）与 5000 字观众棉花糖箱及实时盖章。', cmds: '点歌 歌名 / 取消点歌 / 提问 内容 / 棉花糖 内容', tip: '歌回时大航海观众席会自动同步挥舞应援荧光棒。', tab: 'features' },
+  '/interact': { title: '互动与抽奖', role: '发起公平弹幕抽奖、全员弹幕刮刮乐、粉丝投稿滑卡评鉴、投票、抽签与排队。', cmds: '抽奖 / 刮 / 左 / 右 / 1 / 2 / 3 / 排队', tip: '刮刮乐支持全员发「刮」一起刮开神秘奖池。', tab: 'features' },
+  '/arcade': { title: '游乐场与庆典', role: '浏览并投送 13 款内置弹幕小游戏（支持 AI 观众团一键试玩）与冬日庆典剧场。', cmds: '抓1~5 / 1~7 / 丢1~5 / 钓鱼 / 打 / 掷骰 / 插花', tip: '点开任意游戏卡片下方的预览窗即可用 AI 观众团自动试玩。', tab: 'games' },
+  '/system': { title: '复盘与系统', role: '查看发光趋势图表、下播战报 (.md/.srt)、签到播报、OBS/VTS 联动、历史记录与外观设置。', cmds: '印象 词 / 签到', tip: '直播中按 Ctrl+Shift+M 随时打点，下播一键导出剪映/PR 时间轴。', tab: 'settings' },
 }
 const currentHelp = computed(() => PAGE_HELP[route.path] || PAGE_HELP['/'])
 
@@ -277,6 +267,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
         </div>
         <div class="spacer" />
         <div class="row" style="gap:6px;">
+          <button class="btn btn-sm" @click="pageHelpOpen = !pageHelpOpen" title="查看本页使用说明">? 说明</button>
           <button class="btn btn-sm" @click="paletteOpen = true" title="全局快捷搜索 (Ctrl+K)">
             <StudioIcon name="search" :size="14" /> 搜索
           </button>
@@ -368,6 +359,10 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   width: 68px;
   padding: 14px 8px;
   align-items: center;
+}
+.shell.compact .telemetry-strip,
+.shell.compact .desk-grid {
+  grid-template-columns: 1fr !important;
 }
 .brand {
   display: flex;

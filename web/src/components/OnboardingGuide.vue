@@ -77,7 +77,7 @@ function goFullGuide() {
           <div class="row" style="gap:8px;">
             <Sparkles :size="18" style="color:var(--brand-blue);" />
             <strong>新手开播 3 分钟向导</strong>
-            <span class="badge">{{ step }} / 4</span>
+            <span class="badge tabular">0{{ step }} / 04</span>
           </div>
           <button class="btn btn-sm" @click="finish" title="关闭 (ESC)"><X :size="14" /></button>
         </div>

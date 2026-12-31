@@ -21,7 +21,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         r = await client.get("/api/health")
         assert r.status == 200
         j = await r.json()
-        assert j["ok"] is True and j["version"] == "14.0.0"
+        assert j["ok"] is True and j["version"] == "15.0.0"
 
         # All 13 built-in games listed & served
         r = await client.get("/api/games")
@@ -104,7 +104,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         async with client.ws_connect("/ws") as ws:
             msg = await ws.receive_json()
             assert msg["type"] == "state"
-            assert msg["data"]["version"] == "14.0.0"
+            assert msg["data"]["version"] == "15.0.0"
 
         # v7.0.0 regression guards: trigger next_song, GET CSRF blocked, privacy purge, floral mode
         r_ns = await client.post("/api/trigger/next_song")
@@ -138,7 +138,7 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
         async with client.ws_connect("/ws/game") as gws:
             msg = await gws.receive_json()
             assert msg["type"] == "welcome"
-            assert msg["version"] == "14.0.0"
+            assert msg["version"] == "15.0.0"
             await client.put("/api/settings", json={"theme": "default"})
             tmsg = await gws.receive_json()
             assert tmsg["type"] == "theme" and tmsg["theme"] == "default"
@@ -251,7 +251,11 @@ async def test_api_lifecycle_and_security(tmp_path: Path):
 
         # v12.0.0: PreFlight, ScratchCard, SwipeReview, Mascot Prop & render_tier
         r_pf = await client.get("/api/preflight")
-        assert r_pf.status == 200 and (await r_pf.json())["data"]["version"] == "14.0.0"
+        assert r_pf.status == 200 and (await r_pf.json())["data"]["version"] == "15.0.0"
+
+        # v15.0.0 Multi-Persona AI Audience Playtester
+        r_pt = await client.post("/api/simulator/playtest", json={"persona": "tactical_party", "target": "teatrick"})
+        assert r_pt.status == 200 and (await r_pt.json())["data"]["emitted"] == 18
 
         r_sc_start = await client.post("/api/scratch/start", json={"title": "测试刮刮乐", "prize_text": "神秘大奖"})
         assert r_sc_start.status == 200 and (await r_sc_start.json())["data"]["active"] is True

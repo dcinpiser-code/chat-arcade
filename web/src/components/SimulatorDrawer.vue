@@ -33,6 +33,17 @@ async function runScenario(scenario: string, count = 12) {
     showToast(e.message)
   }
 }
+async function runPlaytest(persona: 'cold_start' | 'tactical_party' | 'peak_crowd') {
+  try {
+    const res = await api<{ emitted: number; pacing_hint: string }>('/api/simulator/playtest', {
+      method: 'POST',
+      body: JSON.stringify({ persona }),
+    })
+    showToast(`${res.pacing_hint}（已发送 ${res.emitted} 条）`)
+  } catch (e: any) {
+    showToast(e.message)
+  }
+}
 </script>
 
 <template>
@@ -40,12 +51,18 @@ async function runScenario(scenario: string, count = 12) {
     <div class="sim-head">
       <div class="row" style="gap:8px;">
         <Sparkles :size="18" style="color: var(--brand-gold)" />
-        <strong>模拟弹幕测试台 v8.0</strong>
+        <strong>AI 拟真观众团演练台</strong>
       </div>
       <button class="btn btn-sm" @click="emit('close')"><X :size="14" /></button>
     </div>
 
     <div class="muted">不开播也能完整预演全部 13 款小游戏与直播间互动场景。</div>
+
+    <div class="grid-3" style="gap:6px;">
+      <button class="btn btn-sm" @click="runPlaytest('cold_start')">🌱 冷启动(6)</button>
+      <button class="btn btn-sm btn-primary" @click="runPlaytest('tactical_party')">🧠 策略团(18)</button>
+      <button class="btn btn-sm btn-gold" @click="runPlaytest('peak_crowd')">🔥 百人潮(40)</button>
+    </div>
 
     <div class="field">
       <label>观众昵称</label>
